@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useState, useEffect, useContext, useCallback, useMemo } from "react";
 import Delete from "@mui/icons-material/Delete";
 import Add from "@mui/icons-material/Add";
 import Remove from "@mui/icons-material/Remove";
@@ -7,7 +7,7 @@ import Navbar from "../Components/Navbar";
 import Footer from "../Components/Footer";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { UserContext } from "../Context/User.jsx";
+import { UserContext } from "../Context/UserContext.js";
 import "../styles/client.css";
 
 const AddToCart = () => { 
@@ -16,9 +16,12 @@ const AddToCart = () => {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 const token = localStorage.getItem("token");
-const authHeaders = token && token !== "undefined" ? { Authorization: `Bearer ${token}` } : {};
+const authHeaders = useMemo(
+  () => token && token !== "undefined" ? { Authorization: `Bearer ${token}` } : {},
+  [token]
+);
   // Fetch cart items
-  const fetchCartItems = async () => {
+  const fetchCartItems = useCallback(async () => {
     if (!user?.id) {
       setCartItems([]);
       setLoading(false);
@@ -42,7 +45,7 @@ const authHeaders = token && token !== "undefined" ? { Authorization: `Bearer ${
     } finally {
       setLoading(false);
     }
-  };
+  }, [authHeaders, user?.id]);
 
   const handleDeleteItem = async (cartId) => {
     try {
@@ -99,7 +102,7 @@ const authHeaders = token && token !== "undefined" ? { Authorization: `Bearer ${
 
   useEffect(() => {
     fetchCartItems();
-  }, [user]);
+  }, [fetchCartItems]);
 
   const totalAmount = cartItems.reduce((sum, item) => sum + (item.amount * (item.quantity || 1)), 0);
 
@@ -120,7 +123,7 @@ const authHeaders = token && token !== "undefined" ? { Authorization: `Bearer ${
         return /^https?:\/\//i.test(images[0]) ? images[0] : `http://localhost:8000/uploads/${images[0]}`;
       }
       return fallbackImage;
-    } catch (error) {
+    } catch {
       return fallbackImage;
     }
   };

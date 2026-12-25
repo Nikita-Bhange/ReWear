@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
 import Navbar from "../Components/Navbar.jsx";
 import Footer from "../Components/Footer.jsx";
-import { UserContext } from "../Context/User.jsx";
+import { UserContext } from "../Context/UserContext.js";
 import "../styles/client.css";
 
 // ─── Razorpay Script Loader ───────────────────────────────────────────────────
@@ -71,7 +71,6 @@ const Payment = () => {
   const [product, setProduct] = useState({});
   const isOwnProduct = Number(user?.id) === Number(product.seller_id);
   const isSoldProduct = product.status === "sold";
-  const [seller, setSeller] = useState({});
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
 
@@ -105,9 +104,7 @@ const Payment = () => {
           `http://localhost:8000/api/profile/address/${sellerId}`,
           getAuthConfig()
         );
-        if (response.data.address) {
-          setSeller(response.data.address);
-        }
+        void response.data.address;
       } catch (error) {
         console.error("Error fetching seller address:", error);
       }
@@ -287,7 +284,9 @@ const Payment = () => {
             { order_id: orderId, failed: true },
             getAuthConfig()
           );
-        } catch (_) {}
+        } catch (error) {
+          console.error("Payment failure update failed:", error);
+        }
         alert(`Payment failed: ${response.error.description}`);
         setProcessing(false);
       });

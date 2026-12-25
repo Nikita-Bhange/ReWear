@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ShoppingCart, Check, MapPin } from "lucide-react";
 import axios from "axios";
 import { useContext } from "react";
-import { UserContext } from "../Context/User.jsx";
+import { UserContext } from "../Context/UserContext.js";
 import "../styles/client.css";
 import { imageUrl } from "../utils/imageUrl.js";
 

@@ -3,7 +3,7 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../Components/Navbar.jsx";
 import Footer from "../Components/Footer.jsx";
-import { UserContext } from "../Context/User.jsx";
+import { UserContext } from "../Context/UserContext.js";
 
 const parseImages = (rawImage) => {
   if (!rawImage) return [];

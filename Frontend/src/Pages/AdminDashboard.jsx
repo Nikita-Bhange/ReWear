@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { UserContext } from "../Context/User.jsx";
+import { UserContext } from "../Context/UserContext.js";
 import "./../styles/admin-dashboard.css";
 
 const tabs = [
@@ -140,7 +140,7 @@ const AdminDashboard = () => {
     try {
       await logout();
       navigate("/login", { replace: true });
-    } catch (error) {
+    } catch {
       navigate("/login", { replace: true });
     }
   };
@@ -383,9 +383,9 @@ const StatusBadge = ({ children, tone = "neutral" }) => (
   <span className={`admin-status admin-status--${tone}`}>{children}</span>
 );
 
-const StatCard = ({ title, value, icon: Icon, accent }) => (
+const StatCard = ({ title, value, icon, accent }) => (
   <article className="admin-stat-card">
-    <div className={`admin-stat-icon ${accent || ""}`}><Icon size={20} strokeWidth={1.8} /></div>
+    <div className={`admin-stat-icon ${accent || ""}`}>{React.createElement(icon, { size: 20, strokeWidth: 1.8 })}</div>
     <div>
       <p>{title}</p>
       <strong>{value}</strong>

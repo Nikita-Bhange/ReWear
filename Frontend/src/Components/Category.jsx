@@ -33,7 +33,7 @@ const Categories = () => {
         </div>
       ) : categories.length ? (
         <div className="rewear-category-grid">
-          {categories.map((item, index) => {
+          {categories.map((item) => {
             const src = imageUrl(item.image);
             return (
               <button

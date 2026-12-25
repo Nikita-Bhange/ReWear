@@ -4,7 +4,7 @@ import AccountCircle from "@mui/icons-material/AccountCircle";
 import Navbar from "../Components/Navbar.jsx";
 import Footer from "../Components/Footer.jsx";
 import UserInfo from "../Components/UserInfo.jsx";
-import { UserContext } from "../Context/User";
+import { UserContext } from "../Context/UserContext.js";
 import "../styles/client.css";
 
 function Profile() {

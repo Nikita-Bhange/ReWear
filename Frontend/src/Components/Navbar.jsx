@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { Menu, ShoppingBag, UserRound, X } from "lucide-react";
 import axios from "axios";
-import { UserContext } from "../Context/User.jsx";
+import { UserContext } from "../Context/UserContext.js";
 import "../styles/client.css";
 
 const Navbar = () => {

@@ -4,7 +4,7 @@ import axios from "axios";
 import ShoppingCartOutlined from "@mui/icons-material/ShoppingCartOutlined";
 import ImageSlider from "../Components/ImageSlider";
 import Navbar from "../Components/Navbar.jsx";
-import { UserContext } from "../Context/User.jsx";
+import { UserContext } from "../Context/UserContext.js";
 import "../styles/client.css";
 const parseImages = (rawImage) => {
   if (!rawImage) return [];

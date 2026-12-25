@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { UserContext } from "../Context/User";
+import { UserContext } from "../Context/UserContext.js";
 import AuthLayout from "../Components/AuthLayout";
 import ForgotPassword from "../Components/ForgotPassword";
 import { OtpVerification } from "../Components/OtpVerification"

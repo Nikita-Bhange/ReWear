@@ -1,10 +1,25 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
 import Navbar from "../Components/Navbar.jsx";
 import Footer from "../Components/Footer.jsx";
 import "../styles/client.css";
+
+const parseProductImages = (value) => {
+  if (Array.isArray(value)) return value.filter((image) => typeof image === "string" && image.trim());
+  if (typeof value !== "string" || !value.trim()) return [];
+  const raw = value.trim();
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed.filter((image) => typeof image === "string" && image.trim());
+    return typeof parsed === "string" && parsed.trim() ? [parsed] : [];
+  } catch {
+    const filenames = raw.match(/["']?([^"'[\],\s]+\.(?:png|jpe?g|webp|gif))["']?/gi) || [];
+    if (filenames.length) return filenames.map((filename) => filename.replace(/["']/g, ""));
+    return raw.startsWith("[") ? [] : [raw];
+  }
+};
 
 const SellProduct = () => {
   const navigate = useNavigate();
@@ -39,26 +54,9 @@ const SellProduct = () => {
       .catch((error) => console.error("Could not load categories:", error));
   }, [postId]);
 
-  const parseProductImages = (value) => {
-    if (Array.isArray(value)) return value.filter((image) => typeof image === "string" && image.trim());
-    if (typeof value !== "string" || !value.trim()) return [];
-
-    const raw = value.trim();
-    try {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed.filter((image) => typeof image === "string" && image.trim());
-      return typeof parsed === "string" && parsed.trim() ? [parsed] : [];
-    } catch {
-      const filenames = raw.match(/["']?([^"'\[\],\s]+\.(?:png|jpe?g|webp|gif))["']?/gi) || [];
-      if (filenames.length) return filenames.map((filename) => filename.replace(/["']/g, ""));
-      return raw.startsWith("[") ? [] : [raw];
-    }
-  };
-
-
   // ================= FETCH USER PRODUCTS =================
 
-  const fetchUserProducts = async () => {
+  const fetchUserProducts = useCallback(async () => {
     try {
       const response = await axios.get(
         "http://localhost:8000/api/post",
@@ -71,12 +69,12 @@ const SellProduct = () => {
     } catch (error) {
       console.error("Error fetching products:", error);
     }
-  };
+  }, []);
 
 
   // ================= FETCH PRODUCT FOR EDIT =================
 
-  const fetchProductDetails = async () => {
+  const fetchProductDetails = useCallback(async () => {
     try {
       const response = await axios.get(
         `http://localhost:8000/api/product/${postId}`
@@ -96,7 +94,7 @@ const SellProduct = () => {
     } catch (error) {
       console.error("Error fetching product details:", error);
     }
-  };
+  }, [postId]);
 
 
   // ================= USE EFFECT =================
@@ -107,7 +105,7 @@ const SellProduct = () => {
     if (postId) {
       fetchProductDetails();
     }
-  }, [postId]);
+  }, [fetchProductDetails, fetchUserProducts, postId]);
 
 
   // ================= IMAGE HANDLING =================

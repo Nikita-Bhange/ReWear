@@ -2,7 +2,11 @@ import React, { useEffect, useState } from "react";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 // import axios from "axios";
-// import moment from "moment";
+const formatPostingDate = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString();
+};
 import { useNavigate } from "react-router-dom";
 
 const Posts = () => {
@@ -50,13 +54,6 @@ const Posts = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {posts.length > 0 ? (
           posts.map((post) => {
-            let parsedImage;
-            try {
-              parsedImage = typeof post.image === "string" ? JSON.parse(post.image) : post.image;
-            } catch (error) {
-              console.error("Error parsing image JSON:", error);
-              parsedImage = [];
-            }
             return (
               <div
                 key={post.id}
@@ -75,7 +72,7 @@ const Posts = () => {
                 <div className="flex-1 cursor-pointer" onClick={() => navigate(`/product/${post.id}`)}>
                   <h2 className="text-lg font-bold text-gray-800">{post.p_name}</h2>
                  
-                  <p className="text-sm text-gray-600">{moment(post.posting_date).fromNow()}</p>
+                  <p className="text-sm text-gray-600">{formatPostingDate(post.posting_date)}</p>
                 </div>
                 <div className="flex space-x-2">
                   <EditIcon

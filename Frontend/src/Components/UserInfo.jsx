@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useState } from "react";
 import EditIcon from "@mui/icons-material/Edit";
 import DoneIcon from "@mui/icons-material/Done";
 import axios from "axios";
-import { UserContext } from "../Context/User";
+import { UserContext } from "../Context/UserContext.js";
 
 const UserInfo = () => {
   const { user } = useContext(UserContext);

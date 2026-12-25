@@ -1,7 +1,6 @@
-import React, {createContext, useEffect, useState} from "react";
+import React, { useEffect, useState } from "react";
 import axios from "axios";
-
-export const UserContext = createContext()
+import { UserContext } from "./UserContext";
 
 export const UserContextProvider = ({children}) =>{
   const [user, setUser] = useState(null);
@@ -19,7 +18,7 @@ export const UserContextProvider = ({children}) =>{
         try {
           const me = await axios.get("http://localhost:8000/api/auth/me", { withCredentials: true });
           if (me.data?.user) setUser(me.data.user);
-        } catch (e) {
+        } catch {
           // fallback to login response
           setUser(res.data.user);
         }
@@ -114,7 +113,7 @@ export const UserContextProvider = ({children}) =>{
       try {
         const me = await axios.get("http://localhost:8000/api/auth/me", { withCredentials: true });
         if (me.data?.user) setUser(me.data.user);
-      } catch (e) {
+      } catch {
         // If /me fails, try to update profile_photo locally
         if (res.data?.fileUrl) setUser((u) => ({ ...(u || {}), profile_photo: res.data.fileUrl }));
       }

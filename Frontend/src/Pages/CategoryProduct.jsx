@@ -7,6 +7,15 @@ import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import "../styles/client.css";
 
+const usageMap = {
+  "none": "None",
+  "less-than-6-months": "Less than 6 Months",
+  "6-months-1-year": "6 Months - 1 Year",
+  "1-year-2-years": "1 Year - 2 Years",
+  "2-years-4-years": "2 Years - 4 Years",
+  "more-than-4-years": "More than 4 Years",
+};
+
 const CategoryProduct = () => {
   const [used, setUsed] = useState("none");
   const [minPrice, setMinPrice] = useState(100);
@@ -25,15 +34,6 @@ const CategoryProduct = () => {
   const navigate = useNavigate();
   const { id: categoryName } = useParams();
 
-  const usageMap = {
-    "none": "None",
-    "less-than-6-months": "Less than 6 Months",
-    "6-months-1-year": "6 Months - 1 Year",
-    "1-year-2-years": "1 Year - 2 Years",
-    "2-years-4-years": "2 Years - 4 Years",
-    "more-than-4-years": "More than 4 Years",
-  };
-
   useEffect(() => {
     const fetchProducts = async () => {
       setLoading(true);
@@ -49,7 +49,7 @@ const CategoryProduct = () => {
         const products = Array.isArray(response.data) ? response.data : (response.data.products || []);
         setItems(products);
         setSearchResults(null);
-      } catch (error) {
+      } catch {
         setError("Failed to load products.");
       } finally {
         setLoading(false);
