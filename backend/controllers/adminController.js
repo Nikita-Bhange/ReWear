@@ -1,59 +1,52 @@
 import db from "../connect.js";
-import jwt from "jsonwebtoken";
-
-// Get token from request
-const getTokenFromRequest = (req) => {
-  if (req.cookies && req.cookies.token) return req.cookies.token;
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith("Bearer ")) {
-    return authHeader.replace("Bearer ", "").trim();
-  }
-  return null;
-};
-
-// Verify admin middleware
-const verifyAdmin = async (req, res, next) => {
-  try {
-    const token = getTokenFromRequest(req);
-    if (!token) {
-      return res.status(401).json({ error: "Not authenticated" });
-    }
-    const userInfo = jwt.verify(token, process.env.JWT_SECRET);
-    if (userInfo.role !== "admin") {
-      return res.status(403).json({ error: "Access denied. Admin only." });
-    }
-    req.user = userInfo;
-    next();
-  } catch (error) {
-    return res.status(401).json({ error: "Invalid token" });
-  }
-};
 
 // Get dashboard stats
 export const getDashboardStats = async (req, res) => {
   try {
-    const token = getTokenFromRequest(req);
-    if (!token) return res.status(401).json({ error: "Not authenticated" });
-    const userInfo = jwt.verify(token, process.env.JWT_SECRET);
-    if (userInfo.role !== "admin") return res.status(403).json({ error: "Access denied" });
+    const countQuery = async (sql) => {
+      try {
+        const [rows] = await db.promise().query(sql);
+        return rows[0]?.count ?? 0;
+      } catch (error) {
+        console.error("Dashboard count query failed:", error.code || error.message);
+        return 0;
+      }
+    };
 
-    // Get stats
-    const [users] = await db.promise().query("SELECT COUNT(*) as count FROM users WHERE role = 'user'");
-    const [products] = await db.promise().query("SELECT COUNT(*) as count FROM product");
-    const [soldProducts] = await db.promise().query("SELECT COUNT(*) as count FROM product WHERE status = 'sold'");
-    const [pendingOrders] = await db.promise().query("SELECT COUNT(*) as count FROM order_detail WHERE status = 'Pending'");
-    const [revenue] = await db.promise().query("SELECT SUM(amount) as total FROM order_detail WHERE status = 'Delivered'");
-    const [activeSellers] = await db.promise().query("SELECT COUNT(DISTINCT seller_id) as count FROM product");
-    const [reports] = await db.promise().query("SELECT COUNT(*) as count FROM user_reports WHERE status = 'pending'");
+    const [
+      totalUsers,
+      totalProducts,
+      soldProducts,
+      pendingOrders,
+      activeSellers,
+      pendingReports,
+    ] = await Promise.all([
+      countQuery("SELECT COUNT(*) as count FROM users WHERE role = 'user'"),
+      countQuery("SELECT COUNT(*) as count FROM product"),
+      countQuery("SELECT COUNT(*) as count FROM product WHERE status = 'sold'"),
+      countQuery("SELECT COUNT(*) as count FROM order_detail WHERE status = 'Pending'"),
+      countQuery("SELECT COUNT(DISTINCT seller_id) as count FROM product"),
+      countQuery("SELECT COUNT(*) as count FROM user_reports WHERE status = 'pending'"),
+    ]);
+
+    let revenue = 0;
+    try {
+      const [rows] = await db.promise().query(
+        "SELECT SUM(amount) as total FROM order_detail WHERE status = 'Delivered'"
+      );
+      revenue = rows[0]?.total || 0;
+    } catch (error) {
+      console.error("Dashboard revenue query failed:", error.code || error.message);
+    }
 
     res.json({
-      totalUsers: users[0].count,
-      totalProducts: products[0].count,
-      soldProducts: soldProducts[0].count,
-      pendingOrders: pendingOrders[0].count,
-      revenue: revenue[0].total || 0,
-      activeSellers: activeSellers[0].count,
-      reports: reports[0].count,
+      totalUsers,
+      totalProducts,
+      soldProducts,
+      pendingOrders,
+      revenue,
+      activeSellers,
+      reports: pendingReports,
     });
   } catch (error) {
     console.error("Dashboard stats error:", error);
@@ -64,11 +57,6 @@ export const getDashboardStats = async (req, res) => {
 // Get all users
 export const getAllUsers = async (req, res) => {
   try {
-    const token = getTokenFromRequest(req);
-    if (!token) return res.status(401).json({ error: "Not authenticated" });
-    const userInfo = jwt.verify(token, process.env.JWT_SECRET);
-    if (userInfo.role !== "admin") return res.status(403).json({ error: "Access denied" });
-
     const [users] = await db.promise().query(
       "SELECT id, username, email, role, created_at FROM users ORDER BY created_at DESC"
     );
@@ -82,11 +70,6 @@ export const getAllUsers = async (req, res) => {
 // Get all products (admin)
 export const getAllProducts = async (req, res) => {
   try {
-    const token = getTokenFromRequest(req);
-    if (!token) return res.status(401).json({ error: "Not authenticated" });
-    const userInfo = jwt.verify(token, process.env.JWT_SECRET);
-    if (userInfo.role !== "admin") return res.status(403).json({ error: "Access denied" });
-
     const [products] = await db.promise().query(
       `SELECT p.*, u.username as seller_name 
        FROM product p 
@@ -103,11 +86,6 @@ export const getAllProducts = async (req, res) => {
 // Get all orders (admin)
 export const getAllOrders = async (req, res) => {
   try {
-    const token = getTokenFromRequest(req);
-    if (!token) return res.status(401).json({ error: "Not authenticated" });
-    const userInfo = jwt.verify(token, process.env.JWT_SECRET);
-    if (userInfo.role !== "admin") return res.status(403).json({ error: "Access denied" });
-
     const [orders] = await db.promise().query(
       `SELECT o.*, p.p_name, seller.username as seller_name, buyer.username as buyer_name
        FROM order_detail o
@@ -126,17 +104,15 @@ export const getAllOrders = async (req, res) => {
 // Block/Unblock user
 export const toggleUserBlock = async (req, res) => {
   try {
-    const token = getTokenFromRequest(req);
-    if (!token) return res.status(401).json({ error: "Not authenticated" });
-    const userInfo = jwt.verify(token, process.env.JWT_SECRET);
-    if (userInfo.role !== "admin") return res.status(403).json({ error: "Access denied" });
-
     const { userId } = req.params;
     const { action } = req.body; // 'block' or 'unblock'
-
-    // For now, we'll just log the action since we don't have a blocked column
-    // You can add a 'status' column to users table to implement this fully
-    console.log(`Admin ${userInfo.id} ${action}ed user ${userId}`);
+    if (!["block", "unblock"].includes(action)) {
+      return res.status(400).json({ error: "Action must be block or unblock" });
+    }
+    await db.promise().query(
+      "UPDATE users SET is_active = ? WHERE id = ?",
+      [action === "block" ? 0 : 1, userId]
+    );
 
     res.json({ message: `User ${action}ed successfully` });
   } catch (error) {
@@ -148,11 +124,6 @@ export const toggleUserBlock = async (req, res) => {
 // Delete product (admin)
 export const deleteProduct = async (req, res) => {
   try {
-    const token = getTokenFromRequest(req);
-    if (!token) return res.status(401).json({ error: "Not authenticated" });
-    const userInfo = jwt.verify(token, process.env.JWT_SECRET);
-    if (userInfo.role !== "admin") return res.status(403).json({ error: "Access denied" });
-
     const { productId } = req.params;
 
     await db.promise().query("DELETE FROM order_detail WHERE p_id = ?", [productId]);
@@ -168,11 +139,6 @@ export const deleteProduct = async (req, res) => {
 // Get reports
 export const getReports = async (req, res) => {
   try {
-    const token = getTokenFromRequest(req);
-    if (!token) return res.status(401).json({ error: "Not authenticated" });
-    const userInfo = jwt.verify(token, process.env.JWT_SECRET);
-    if (userInfo.role !== "admin") return res.status(403).json({ error: "Access denied" });
-
     const [reports] = await db.promise().query(
       `SELECT r.*, 
               reporter.username as reporter_name, 
@@ -192,11 +158,6 @@ export const getReports = async (req, res) => {
 // Update report status
 export const updateReportStatus = async (req, res) => {
   try {
-    const token = getTokenFromRequest(req);
-    if (!token) return res.status(401).json({ error: "Not authenticated" });
-    const userInfo = jwt.verify(token, process.env.JWT_SECRET);
-    if (userInfo.role !== "admin") return res.status(403).json({ error: "Access denied" });
-
     const { reportId } = req.params;
     const { status, adminNotes } = req.body;
 
@@ -215,11 +176,6 @@ export const updateReportStatus = async (req, res) => {
 // Get payment transactions
 export const getPaymentTransactions = async (req, res) => {
   try {
-    const token = getTokenFromRequest(req);
-    if (!token) return res.status(401).json({ error: "Not authenticated" });
-    const userInfo = jwt.verify(token, process.env.JWT_SECRET);
-    if (userInfo.role !== "admin") return res.status(403).json({ error: "Access denied" });
-
     const [transactions] = await db.promise().query(
       `SELECT pt.*, u.username, o.p_id
        FROM payment_transactions pt
@@ -237,11 +193,6 @@ export const getPaymentTransactions = async (req, res) => {
 // Get seller payouts
 export const getSellerPayouts = async (req, res) => {
   try {
-    const token = getTokenFromRequest(req);
-    if (!token) return res.status(401).json({ error: "Not authenticated" });
-    const userInfo = jwt.verify(token, process.env.JWT_SECRET);
-    if (userInfo.role !== "admin") return res.status(403).json({ error: "Access denied" });
-
     const [payouts] = await db.promise().query(
       `SELECT sp.*, u.username as seller_name
        FROM seller_payouts sp

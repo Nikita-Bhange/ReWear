@@ -78,7 +78,7 @@ const UserInfo = () => {
 
   return (
     <>
-      <form className="m-5 mt-8 text-gray-800 space-y-4" onSubmit={(e) => e.preventDefault()}>
+      <form className="m-5 mt-8  text-gray-800 space-y-4" onSubmit={(e) => e.preventDefault()}>
         <label className="font-bold ">Address:</label>
         <input
           type="text"

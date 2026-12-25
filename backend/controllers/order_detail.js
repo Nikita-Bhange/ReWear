@@ -134,3 +134,60 @@ export const updateOrderStatus = async (req, res) => {
         res.status(500).json({ error: "Server error" });
     }
 };
+
+// Delete an unpaid order from the authenticated buyer's or seller's history.
+export const deleteOrder = async (req, res) => {
+    const orderId = Number(req.params.orderId);
+    const userId = Number(req.user?.id);
+
+    if (!Number.isInteger(orderId) || orderId < 1) {
+        return res.status(400).json({ message: "Invalid order id" });
+    }
+
+    try {
+        const [orders] = await db.promise().query(
+            `SELECT id, p_id, buyer_id, seller_id, status, payment_status
+             FROM order_detail WHERE id = ? LIMIT 1`,
+            [orderId]
+        );
+        if (!orders.length || (Number(orders[0].buyer_id) !== userId && Number(orders[0].seller_id) !== userId)) {
+            return res.status(404).json({ message: "Order not found" });
+        }
+
+        const order = orders[0];
+        if (!["Pending", "Cancelled"].includes(order.status) || !["Pending", "Failed"].includes(order.payment_status)) {
+            return res.status(400).json({ message: "Only pending or cancelled unpaid orders can be deleted" });
+        }
+
+        await db.promise().beginTransaction();
+        try {
+            const [deleted] = await db.promise().query(
+                "DELETE FROM order_detail WHERE id = ? AND (buyer_id = ? OR seller_id = ?)",
+                [orderId, userId, userId]
+            );
+            if (!deleted.affectedRows) {
+                await db.promise().rollback();
+                return res.status(404).json({ message: "Order not found" });
+            }
+
+            const [remainingOrders] = await db.promise().query(
+                "SELECT COUNT(*) AS count FROM order_detail WHERE p_id = ?",
+                [order.p_id]
+            );
+            if (Number(remainingOrders[0].count) === 0) {
+                await db.promise().query(
+                    "UPDATE product SET status = 'available' WHERE id = ? AND status = 'sold'",
+                    [order.p_id]
+                );
+            }
+            await db.promise().commit();
+            return res.status(200).json({ message: "Order deleted successfully" });
+        } catch (error) {
+            await db.promise().rollback();
+            throw error;
+        }
+    } catch (error) {
+        console.error("Delete order error:", error);
+        return res.status(500).json({ message: "Could not delete order" });
+    }
+};

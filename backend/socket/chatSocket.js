@@ -16,13 +16,25 @@ const isChatMember = async (chatId, userId) => {
 };
 
 export const initializeChatSocket = (io) => {
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     try {
       const token = getCookie(socket.handshake.headers.cookie, "token");
       if (!token) return next(new Error("Not authenticated"));
-      socket.data.user = jwt.verify(token, process.env.JWT_SECRET);
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const [users] = await db.promise().query(
+        "SELECT id, role, is_active FROM users WHERE id = ? LIMIT 1",
+        [decoded.id]
+      );
+      if (!users.length) return next(new Error("Account not found"));
+      if (users[0].is_active !== null && users[0].is_active !== undefined && Number(users[0].is_active) === 0) {
+        return next(new Error("Account is blocked"));
+      }
+      socket.data.user = { id: users[0].id, role: users[0].role };
       return next();
-    } catch {
+    } catch (error) {
+      if (error?.message === "Account is blocked" || error?.message === "Account not found") {
+        return next(error);
+      }
       return next(new Error("Invalid token"));
     }
   });

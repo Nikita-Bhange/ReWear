@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { imageUrl } from "../utils/imageUrl.js";
 
 const ImageSlider = ({ images = [] }) => {
   const [index, setIndex] = useState(0);
@@ -14,7 +15,7 @@ const ImageSlider = ({ images = [] }) => {
   return (
     <div className="bg-white rounded shadow relative overflow-hidden h-[420px] flex items-center justify-center">
       <img
-        src={`http://localhost:8000/uploads/${images[index]}`}
+        src={imageUrl(images[index])}
         alt="product"
         className="w-full h-full object-contain"
       />

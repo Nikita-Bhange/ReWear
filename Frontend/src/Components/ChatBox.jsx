@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { io } from "socket.io-client";
+import "../styles/client.css";
 
 const SOCKET_URL = "http://localhost:8000";
 
@@ -141,26 +142,11 @@ useEffect(() => {
   };
 
   return (
-   <div className="fixed inset-0 z-[100] bg-black/40 flex items-end justify-end sm:items-center sm:justify-center p-0 sm:p-6">
+   <div className="rewear-chat-overlay">
 
       {/* Chat Window */}
-      <div
-        className="
-          bg-white
-          w-full
-          h-[100dvh]
-          sm:h-[600px]
-          sm:max-h-[85vh]
-          sm:w-[420px]
-          rounded-none
-          sm:rounded-2xl
-          shadow-2xl
-          overflow-hidden
-          flex
-          flex-col
-        "
-      >
-        <div className="bg-[#17295c] text-white px-5 py-4 flex items-center justify-between shrink-0">
+      <div className="rewear-chat-window">
+        <div className="rewear-chat-header">
 
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center">
@@ -193,7 +179,7 @@ useEffect(() => {
 
           <button
             onClick={onClose}
-            className="w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center transition"
+            className="rewear-chat-close"
           >
 
             <svg
@@ -216,21 +202,19 @@ useEffect(() => {
 
         </div>
 
-        <div className="px-4 py-3 border-b bg-slate-50 shrink-0">
+        <div className="rewear-chat-context">
 
-          <p className="text-xs text-slate-500">
-            Chat about
-          </p>
+          <span>Chat about</span>
 
-          <p className="text-sm font-semibold text-slate-800 truncate">
+          <strong>
             {productName || "Product"}
-          </p>
+          </strong>
 
         </div>
 
         {/* ================= MESSAGES ================= */}
 
-        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-white">
+        <div className="rewear-chat-messages">
 
           {/* Date */}
 
@@ -248,23 +232,10 @@ useEffect(() => {
 
             <div
               key={msg.id}
-              className={`flex ${
-                msg.sender === "me"
-                  ? "justify-end"
-                  : "justify-start"
-              }`}
+              className={`rewear-message-row ${msg.sender === "me" ? "rewear-message-row--me" : "rewear-message-row--other"}`}
             >
 
-              <div
-                className={`
-                  max-w-[78%] px-4 py-2.5 rounded-2xl text-sm
-                  ${
-                    msg.sender === "me"
-                      ? "bg-green-100 text-slate-800 rounded-br-md"
-                      : "bg-slate-100 text-slate-700 rounded-bl-md"
-                  }
-                `}
-              >
+              <div className="rewear-message">
 
                 <p className="wrap-break-words">
                   {msg.text}
@@ -297,7 +268,7 @@ useEffect(() => {
 
         {/* ================= INPUT ================= */}
 
-        <div className="border-t bg-white px-3 py-3 shrink-0">
+        <div className="rewear-chat-composer">
 
           <div className="flex items-end gap-2">
 
@@ -310,20 +281,7 @@ useEffect(() => {
               rows={1}
               placeholder="Type a message..."
               className="
-                flex-1
-                resize-none
-                border
-                border-slate-200
-                rounded-2xl
-                px-4
-                py-2.5
-                text-sm
-                outline-none
-                focus:border-green-500
-                focus:ring-2
-                focus:ring-green-100
-                max-h-24
-                overflow-y-auto
+                rewear-chat-textarea
               "
             />
 
@@ -333,18 +291,7 @@ useEffect(() => {
               onClick={handleSendMessage}
             disabled={!message.trim() || !socketRef.current?.connected}
               className="
-                w-11
-                h-11
-                rounded-full
-                bg-green-600
-                hover:bg-green-700
-                disabled:bg-slate-300
-                text-white
-                flex
-                items-center
-                justify-center
-                shrink-0
-                transition
+                rewear-chat-send
               "
             >
 

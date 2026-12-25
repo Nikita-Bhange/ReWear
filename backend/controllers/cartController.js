@@ -27,13 +27,22 @@ export const addToCart = async (req, res) => {
             return res.status(400).json({ error: "Invalid product id" });
         }
 
+        const [products] = await db.promise().query(
+            "SELECT id, seller_id, status FROM product WHERE id = ? LIMIT 1",
+            [p_id]
+        );
+        if (!products.length) return res.status(404).json({ error: "Product not found" });
+        if (products[0].status === "sold") {
+            return res.status(400).json({ error: "This product has already been sold" });
+        }
+
         const [results] = await db.promise().query(
             "SELECT id FROM cart WHERE p_id = ? AND u_id = ?",
             [p_id, userId]
         );
 
         if (results.length > 0) {
-            return res.status(400).json({ error: "Product already in cart" });
+            return res.status(200).json({ message: "Product is already in your cart", alreadyInCart: true });
         }
 
         await db.promise().query("INSERT INTO cart (p_id, u_id) VALUES (?, ?)", [p_id, userId]);
@@ -54,6 +63,9 @@ export const getUserCart = async (req, res) => {
 
         if (!Number.isInteger(parsedUserId) || parsedUserId < 1) {
             return res.status(400).json({ message: "Invalid user id." });
+        }
+        if (Number(req.user.id) !== parsedUserId) {
+            return res.status(403).json({ message: "You can only view your own cart." });
         }
 
         const query = `
@@ -90,8 +102,8 @@ export const updateCart = async (req, res) => {
             return res.status(400).json({ error: "Invalid quantity" });
         }
 
-        const q = "UPDATE cart SET quantity = ? WHERE id = ?";
-        const [result] = await db.promise().query(q, [quantity, cartId]);
+        const q = "UPDATE cart SET quantity = ? WHERE id = ? AND u_id = ?";
+        const [result] = await db.promise().query(q, [quantity, cartId, req.user.id]);
         if (result.affectedRows === 0) {
             return res.status(404).json({ error: "Cart item not found" });
         }
@@ -107,8 +119,8 @@ export const deleteCartItem = async (req, res) => {
     try {
         const { cartId } = req.params;
 
-        const q = "DELETE FROM cart WHERE id = ?";
-        const [result] = await db.promise().query(q, [cartId]);
+        const q = "DELETE FROM cart WHERE id = ? AND u_id = ?";
+        const [result] = await db.promise().query(q, [cartId, req.user.id]);
         if (result.affectedRows === 0) {
             return res.status(404).json({ message: "Cart item not found." });
         }

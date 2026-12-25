@@ -1,5 +1,5 @@
 import express from "express";
-import { addOrderDetails, getUserOrders, updateOrderStatus } from "../controllers/order_detail.js";
+import { addOrderDetails, getUserOrders, updateOrderStatus, deleteOrder } from "../controllers/order_detail.js";
 import { createInvoice, getInvoice, getUserInvoices } from "../controllers/invoiceController.js";
 import { protect } from "../middleware/authmiddleware.js";
 const router = express.Router();
@@ -15,5 +15,6 @@ router.get("/invoices/user", getUserInvoices);
 router.post("/:p_id", addOrderDetails);
 router.get("/user/:userId", getUserOrders);
 router.put("/status/:orderId", updateOrderStatus);
+router.delete("/:orderId", deleteOrder);
 
 export default router;

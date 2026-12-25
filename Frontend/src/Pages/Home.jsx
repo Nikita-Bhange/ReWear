@@ -37,7 +37,7 @@ const Home = () => {
       <Categories/>
     </section>
     <section id="about" className="scroll-mt-24">
-      <Aboutus/>
+      <Aboutus embedded />
     </section>
     <HowItWorks/>
     <Footer/>

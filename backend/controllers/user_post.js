@@ -2,6 +2,7 @@ import moment from "moment";
 import db from "../connect.js";
 import jwt from "jsonwebtoken";
 import { promisify } from "util";
+import { destroyCloudinaryImage, uploadToCloudinary } from "../utils/cloudinary.js";
 
 const query = promisify(db.query).bind(db);
 
@@ -18,12 +19,8 @@ const getTokenFromRequest = (req) => {
 // ================= ADD PRODUCT =================
 
 export const addPosts = async (req, res) => {
+  const uploadedUrls = [];
   try {
-    console.log("=== ADD PRODUCT ===");
-    console.log("Request Body:", req.body);
-    console.log("req.files:", req.files);
-    console.log("Content-Type:", req.headers['content-type']);
-    
     const token = getTokenFromRequest(req);
 
     if (!token) {
@@ -35,7 +32,7 @@ export const addPosts = async (req, res) => {
     const userInfo = jwt.verify(token, process.env.JWT_SECRET);
     console.log("User Info:", userInfo);
 
-    const {
+    let {
       p_name,
       p_desc,
       used_duration,
@@ -43,6 +40,12 @@ export const addPosts = async (req, res) => {
       price,
       negotiable,
     } = req.body;
+
+    p_name = typeof p_name === "string" ? p_name.trim() : p_name;
+    p_desc = typeof p_desc === "string" ? p_desc.trim() : p_desc;
+    category = typeof category === "string" ? category.trim() : category;
+    used_duration = typeof used_duration === "string" ? used_duration.trim() : used_duration;
+    negotiable = typeof negotiable === "string" ? negotiable.trim() : negotiable;
 
     // Validation
     if (!p_name || !p_name.toString().trim()) {
@@ -60,13 +63,20 @@ export const addPosts = async (req, res) => {
     if (price === undefined || price === null || price === "") {
       return res.status(400).json({ error: "Price is required" });
     }
+    const numericPrice = Number(price);
+    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+      return res.status(400).json({ error: "Price must be a number greater than zero" });
+    }
     if (negotiable === undefined || negotiable === null || negotiable === "") {
       return res.status(400).json({ error: "Negotiable field is required" });
+    }
+    if (!["Yes", "No"].includes(negotiable)) {
+      return res.status(400).json({ error: "Negotiable must be Yes or No" });
     }
 
     // Get Category ID
     const categoryResult = await query(
-      `SELECT id FROM category WHERE cat_name = ?`,
+      `SELECT id FROM category WHERE LOWER(TRIM(cat_name)) = LOWER(?) ORDER BY id DESC LIMIT 1`,
       [category]
     );
 
@@ -78,45 +88,36 @@ export const addPosts = async (req, res) => {
 
     const c_id = categoryResult[0].id;
 
-    // Images - Debug logging
-    console.log("Processing images...");
-    console.log("req.files type:", typeof req.files);
-    console.log("req.files is array:", Array.isArray(req.files));
-    console.log("req.files length:", req.files ? req.files.length : 0);
-    
     let images = [];
     if (req.files && req.files.length > 0) {
-      images = req.files.map((file) => {
-        console.log("File:", file.filename, file.originalname, file.size);
-        return file.filename;
-      });
-    } else {
-      console.log("No files uploaded or req.files is empty");
+      for (const file of req.files) {
+        const uploaded = await uploadToCloudinary(file.buffer, "rewear/products");
+        uploadedUrls.push(uploaded.secure_url);
+      }
+      images = uploadedUrls;
     }
 
     const imagePaths = JSON.stringify(images);
-    console.log("Images to save:", imagePaths);
 
     // Insert Product
     const result = await query(
       `INSERT INTO product
-      (c_id, p_name, p_desc, category, used_duration, price, negotiable, image, seller_id, posting_date)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (c_id, category_id, p_name, p_desc, category, used_duration, price, negotiable, image, seller_id, posting_date)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
+        c_id,
         c_id,
         p_name,
         p_desc,
         category,
         used_duration,
-        price,
+        numericPrice,
         negotiable,
         imagePaths,
         userInfo.id,
         moment().format("YYYY-MM-DD"),
       ]
     );
-
-    console.log("Product inserted with ID:", result.insertId);
 
     res.status(201).json({
       message: "Product posted successfully!",
@@ -125,6 +126,7 @@ export const addPosts = async (req, res) => {
 
   } catch (error) {
     console.error("Add Posts Error:", error.message);
+    for (const url of uploadedUrls) await destroyCloudinaryImage(url);
     console.error("Stack:", error.stack);
 
     if (error.name === "JsonWebTokenError" || error.name === "TokenExpiredError") {
@@ -148,6 +150,7 @@ export const addPosts = async (req, res) => {
 // ================= UPDATE PRODUCT =================
 
 export const updatePosts = async (req, res) => {
+  const uploadedUrls = [];
   try {
     console.log("=== UPDATE PRODUCT ===");
     console.log("Request Body:", req.body);
@@ -176,8 +179,8 @@ export const updatePosts = async (req, res) => {
     }
 
     const categoryResult = await query(
-      `SELECT id FROM category WHERE cat_name = ?`,
-      [category]
+      `SELECT id FROM category WHERE LOWER(TRIM(cat_name)) = LOWER(?) ORDER BY id DESC LIMIT 1`,
+      [category.trim()]
     );
 
     if (categoryResult.length === 0) {
@@ -186,25 +189,64 @@ export const updatePosts = async (req, res) => {
 
     const c_id = categoryResult[0].id;
 
-    // Images
-    let images = [];
+    const existingRows = await query("SELECT image FROM product WHERE id = ? AND seller_id = ?", [postId, userInfo.id]);
+    if (!existingRows.length) return res.status(404).json({ error: "Product not found" });
+
+    let existingImages = [];
+    try {
+      const parsed = JSON.parse(existingRows[0].image || "[]");
+      existingImages = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      existingImages = [];
+    }
+    if (typeof req.body.existingImages === "string") {
+      try {
+        const parsed = JSON.parse(req.body.existingImages);
+        if (Array.isArray(parsed)) existingImages = parsed.filter((url) => typeof url === "string");
+      } catch {
+        return res.status(400).json({ error: "Invalid existing images" });
+      }
+    }
+
+    let images = [...existingImages];
     if (req.files && req.files.length > 0) {
-      images = req.files.map((file) => file.filename);
+      for (const file of req.files) {
+        const uploaded = await uploadToCloudinary(file.buffer, "rewear/products");
+        uploadedUrls.push(uploaded.secure_url);
+      }
+      images = [...images, ...uploadedUrls];
     }
 
     const imagePaths = JSON.stringify(images);
 
-    await query(
+    const previousImages = (() => {
+      try {
+        const parsed = JSON.parse(existingRows[0].image || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    })();
+
+    const result = await query(
       `UPDATE product
-      SET c_id = ?, p_name = ?, p_desc = ?, category = ?, used_duration = ?, price = ?, negotiable = ?, image = ?, posting_date = ?
+      SET c_id = ?, category_id = ?, p_name = ?, p_desc = ?, category = ?, used_duration = ?, price = ?, negotiable = ?, image = ?, posting_date = ?
       WHERE id = ? AND seller_id = ?`,
-      [c_id, p_name, p_desc, category, used_duration, price, negotiable, imagePaths, moment().format("YYYY-MM-DD"), postId, userInfo.id]
+      [c_id, c_id, p_name, p_desc, category, used_duration, price, negotiable, imagePaths, moment().format("YYYY-MM-DD"), postId, userInfo.id]
     );
+    if (result.affectedRows === 0) {
+      for (const url of uploadedUrls) await destroyCloudinaryImage(url);
+      return res.status(404).json({ error: "Product not found" });
+    }
+    for (const oldUrl of previousImages) {
+      if (!images.includes(oldUrl)) await destroyCloudinaryImage(oldUrl);
+    }
 
     res.status(200).json({ message: "Product updated successfully!" });
 
   } catch (error) {
     console.error("Update Posts Error:", error.message);
+    for (const url of uploadedUrls) await destroyCloudinaryImage(url);
     if (error.name === "JsonWebTokenError" || error.name === "TokenExpiredError") {
       return res.status(401).json({ error: "Invalid or expired token" });
     }
@@ -255,15 +297,23 @@ export const deletePosts = async (req, res) => {
       return res.status(401).json({ error: "Not logged in!" });
     }
 
-    jwt.verify(token, process.env.JWT_SECRET);
+    const userInfo = jwt.verify(token, process.env.JWT_SECRET);
     const postId = req.params.id;
 
-    await query(`DELETE FROM order_detail WHERE p_id = ?`, [postId]);
-    const result = await query(`DELETE FROM product WHERE id = ?`, [postId]);
+    const rows = await query(`SELECT image FROM product WHERE id = ? AND seller_id = ?`, [postId, userInfo.id]);
+    if (!rows.length) return res.status(404).json({ error: "Product not found" });
+    let images = [];
+    try {
+      const parsed = JSON.parse(rows[0].image || "[]");
+      if (Array.isArray(parsed)) images = parsed;
+    } catch {}
 
+    await query(`DELETE FROM order_detail WHERE p_id = ?`, [postId]);
+    const result = await query(`DELETE FROM product WHERE id = ? AND seller_id = ?`, [postId, userInfo.id]);
     if (result.affectedRows === 0) {
       return res.status(404).json({ error: "Product not found" });
     }
+    for (const url of images) await destroyCloudinaryImage(url);
 
     res.status(200).json({ message: "Product deleted successfully!" });
 

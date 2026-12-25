@@ -48,7 +48,7 @@ export default function HowItWorks() {
   }, []);
 
   return (
-    <div className="bg-white py-16 md:py-20 px-4 sm:px-6 text-center overflow-hidden">
+    <div className="rewear-how-it-works py-16 md:py-20 px-4 sm:px-6 text-center overflow-hidden">
       <h2 className="text-3xl font-bold mb-2">How It Works</h2>
       <p className="text-gray-500 mb-16">
         Start selling your items in just 4 simple steps
@@ -57,7 +57,7 @@ export default function HowItWorks() {
 <div className="relative flex flex-wrap justify-center gap-10 md:gap-16 max-w-7xl mx-auto">
 
         {/* Green Connecting Line */}
-       <div className="absolute top-8 left-[10%] right-[10%] h-[3px] bg-green-600 rounded-full hidden lg:block"></div>
+       <div className="absolute top-8 left-[10%] right-[10%] h-[3px] bg-[#52745C] rounded-full hidden lg:block"></div>
 
         {steps.map((step, i) => (
           <div
@@ -73,12 +73,12 @@ export default function HowItWorks() {
             style={{ transitionDelay: `${i * 150}ms` }}
           >
             {/* Icon Circle */}
-            <div className="relative z-10 mx-auto w-18 h-18 flex items-center justify-center bg-green-600 text-white rounded-xl text-2xl shadow-lg mb-4">
+            <div className="relative z-10 mx-auto w-18 h-18 flex items-center justify-center bg-[#244C3B] text-white rounded-xl text-2xl shadow-lg mb-4">
               {step.icon}
             </div>
 
             {/* Step Label */}
-            <div className="text-green-600 font-semibold mb-2">
+            <div className="text-[#52745C] font-semibold mb-2">
               Step {step.id}
             </div>
 

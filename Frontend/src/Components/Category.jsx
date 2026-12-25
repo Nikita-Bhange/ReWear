@@ -1,51 +1,65 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import { ArrowUpRight } from "lucide-react";
+import "../styles/client.css";
+import { imageUrl } from "../utils/imageUrl.js";
 
-import CategoriesApi from "../ComponentApi/CategoriesApi.js";
 const Categories = () => {
   const navigate = useNavigate();
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    axios.get("http://localhost:8000/api/category")
+      .then((response) => setCategories(Array.isArray(response.data) ? response.data : []))
+      .catch((error) => console.error("Could not load categories:", error))
+      .finally(() => setLoading(false));
+  }, []);
 
   return (
-    <>
-      <div className="pt-[6rem] text-center pb-[2rem]">
-        <p className="text-3xl sm:text-4xl" id="categories">
-          <span className="font-bold text-amber-950">Explore</span>
-          <span className="text-amber-900 font-bold"> Categories </span>
-        </p>
-      </div>
-
-     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 px-4 sm:px-8 md:px-12 lg:px-20 pb-16">
-  {CategoriesApi.map((item) => {
-    const Icon = item.icon;
-
-    return (
-      <div
-        key={item.title}
-      className="shadow-lg rounded-2xl flex flex-col items-center justify-center gap-4 p-8 min-h-[220px] cursor-pointer hover:scale-105 transition duration-300 bg-white"
-        onClick={() =>
-          navigate(`/category/${item.title}`, {
-            state: { name: item.title },
-          })
-        }
-      >
-        {/* Icon container */}
-        <div className="w-14 h-14 bg-white rounded-2xl flex items-center justify-center shadow-md">
-          <Icon
-            sx={{
-              fontSize: 38, 
-            }}
-          />
+    <section className="rewear-categories">
+      <div className="rewear-section-heading">
+        <div>
+          <p>Curated for every wardrobe</p>
+          <h2>Explore categories</h2>
         </div>
-
-        <h2 className="text-gray-800 font-medium text-xl">
-          {item.title}
-        </h2>
+        <span>{categories.length} collections</span>
       </div>
-    );
-  })}
-</div>
 
-    </>
+      {loading ? (
+        <div className="rewear-category-grid">
+          {[0,1,2].map((item) => <div className="rewear-category-skeleton" key={item} />)}
+        </div>
+      ) : categories.length ? (
+        <div className="rewear-category-grid">
+          {categories.map((item, index) => {
+            const src = imageUrl(item.image);
+            return (
+              <button
+                type="button"
+                className="rewear-category-card"
+                key={item.id}
+                onClick={() => navigate(`/category/${encodeURIComponent(item.name)}`, { state: { name: item.name, categoryId: item.id } })}
+              >
+                <div className="rewear-category-image">
+                  {src ? <img src={src} alt={item.name} /> : <span>{item.name?.charAt(0)?.toUpperCase()}</span>}
+                </div>
+                <div className="rewear-category-content">
+                  <div>
+                    <h3>{item.name}</h3>
+                    {item.description ? <p>{item.description}</p> : <p>Explore pre-loved pieces</p>}
+                  </div>
+                  <span className="rewear-category-arrow"><ArrowUpRight size={19} /></span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="rewear-empty">No active categories are available.</div>
+      )}
+    </section>
   );
 };
 

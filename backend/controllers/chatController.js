@@ -22,19 +22,12 @@ export const createChat = async (req, res) => {
       return res.status(400).json({ success: false, message: "You cannot chat with yourself" });
     }
 
-    const [existingChat] = await db.promise().query(
-      "SELECT id FROM chats WHERE buyer_id = ? AND seller_id = ? AND p_id = ? LIMIT 1",
-      [buyerId, sellerId, productId]
-    );
-    if (existingChat.length) {
-      return res.json({ success: true, chatId: existingChat[0].id });
-    }
-
     const [result] = await db.promise().query(
-      "INSERT INTO chats (buyer_id, seller_id, p_id) VALUES (?, ?, ?)",
+      `INSERT INTO chats (buyer_id, seller_id, p_id) VALUES (?, ?, ?)
+       ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)`,
       [buyerId, sellerId, productId]
     );
-    return res.status(201).json({ success: true, chatId: result.insertId });
+    return res.status(result.affectedRows === 1 ? 201 : 200).json({ success: true, chatId: result.insertId });
   } catch (error) {
     console.error("Create chat error:", error);
     return res.status(500).json({ success: false, message: "Failed to create chat" });
@@ -96,5 +89,29 @@ export const getMyChats = async (req, res) => {
   } catch (error) {
     console.error("Get my chats error:", error);
     return res.status(500).json({ success: false, message: "Failed to get chats" });
+  }
+};
+
+export const deleteChat = async (req, res) => {
+  try {
+    const chatId = Number(req.params.chatId);
+    const userId = Number(req.user.id);
+    if (!Number.isInteger(chatId) || chatId < 1) {
+      return res.status(400).json({ success: false, message: "Invalid conversation ID" });
+    }
+
+    const [result] = await db.promise().query(
+      "DELETE FROM chats WHERE id = ? AND (buyer_id = ? OR seller_id = ?)",
+      [chatId, userId, userId]
+    );
+    if (!result.affectedRows) {
+      return res.status(404).json({ success: false, message: "Conversation not found" });
+    }
+
+    // Messages are removed by the chats-to-messages ON DELETE CASCADE constraint.
+    return res.json({ success: true, message: "Conversation deleted" });
+  } catch (error) {
+    console.error("Delete chat error:", error);
+    return res.status(500).json({ success: false, message: "Could not delete conversation" });
   }
 };

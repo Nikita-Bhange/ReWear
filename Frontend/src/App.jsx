@@ -1,6 +1,6 @@
 
 import React from "react"
-import { Routes, Route } from "react-router-dom"
+import { Routes, Route, Navigate } from "react-router-dom"
 import LoginForm from "./Pages/LoginForm"
 import Register from "./Pages/Register"
 import Home from "./Pages/Home"
@@ -23,9 +23,9 @@ function App() {
       <Routes>
         <Route  path="/" element={<Register />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/register/:role" element={<Register />} />
+        <Route path="/register/:role" element={<Navigate to="/register" replace />} />
         <Route path="/login" element={<LoginForm />} />
-        <Route path="/login/:role" element={<LoginForm />} />
+        <Route path="/login/:role" element={<Navigate to="/login" replace />} />
         <Route path="/home" element={
           <ProtectedRoute>
             <Home />

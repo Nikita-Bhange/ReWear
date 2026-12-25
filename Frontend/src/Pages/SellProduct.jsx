@@ -4,6 +4,7 @@ import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
 import Navbar from "../Components/Navbar.jsx";
 import Footer from "../Components/Footer.jsx";
+import "../styles/client.css";
 
 const SellProduct = () => {
   const navigate = useNavigate();
@@ -15,7 +16,8 @@ const SellProduct = () => {
 
   const [title, setTitle] = useState("");
   const [desc, setDesc] = useState("");
-  const [category, setCategory] = useState("Clothes");
+  const [category, setCategory] = useState("");
+  const [categories, setCategories] = useState([]);
   const [usedDuration, setUsedDuration] = useState("None");
   const [price, setPrice] = useState("");
   const [negotiable, setNegotiable] = useState("No");
@@ -26,6 +28,32 @@ const SellProduct = () => {
   const [loading, setLoading] = useState(false);
   const [showPopup, setShowPopup] = useState(false);
   const [userProducts, setUserProducts] = useState([]);
+
+  useEffect(() => {
+    axios.get("http://localhost:8000/api/category")
+      .then((response) => {
+        const activeCategories = Array.isArray(response.data) ? response.data : [];
+        setCategories(activeCategories);
+        if (!postId) setCategory((current) => current || activeCategories[0]?.name || "");
+      })
+      .catch((error) => console.error("Could not load categories:", error));
+  }, [postId]);
+
+  const parseProductImages = (value) => {
+    if (Array.isArray(value)) return value.filter((image) => typeof image === "string" && image.trim());
+    if (typeof value !== "string" || !value.trim()) return [];
+
+    const raw = value.trim();
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.filter((image) => typeof image === "string" && image.trim());
+      return typeof parsed === "string" && parsed.trim() ? [parsed] : [];
+    } catch {
+      const filenames = raw.match(/["']?([^"'\[\],\s]+\.(?:png|jpe?g|webp|gif))["']?/gi) || [];
+      if (filenames.length) return filenames.map((filename) => filename.replace(/["']/g, ""));
+      return raw.startsWith("[") ? [] : [raw];
+    }
+  };
 
 
   // ================= FETCH USER PRODUCTS =================
@@ -58,12 +86,12 @@ const SellProduct = () => {
 
       setTitle(data.p_name || "");
       setDesc(data.p_desc || "");
-      setCategory(data.category || "Clothes");
+      setCategory(data.category || "");
       setUsedDuration(data.used_duration || "None");
       setPrice(data.price || "");
       setNegotiable(data.negotiable || "No");
 
-      setImages(data.image ? JSON.parse(data.image) : []);
+      setImages(parseProductImages(data.image));
 
     } catch (error) {
       console.error("Error fetching product details:", error);
@@ -115,8 +143,8 @@ const SellProduct = () => {
     e.preventDefault();
 
     if (
-      !title ||
-      !desc ||
+      !title.trim() ||
+      !desc.trim() ||
       !category ||
       !usedDuration ||
       !price ||
@@ -126,17 +154,23 @@ const SellProduct = () => {
       return;
     }
 
+    if (!Number.isFinite(Number(price)) || Number(price) <= 0) {
+      alert("Enter a valid price greater than zero.");
+      return;
+    }
+
     setLoading(true);
 
     try {
       const formData = new FormData();
 
-      formData.append("p_name", title);
-      formData.append("p_desc", desc);
-      formData.append("category", category);
+      formData.append("p_name", title.trim());
+      formData.append("p_desc", desc.trim());
+      formData.append("category", category.trim());
       formData.append("used_duration", usedDuration);
       formData.append("price", price);
       formData.append("negotiable", negotiable);
+      formData.append("existingImages", JSON.stringify(images.filter((image) => typeof image === "string")));
 
       images.forEach((image) => {
         if (typeof image !== "string") {
@@ -184,13 +218,13 @@ const SellProduct = () => {
       navigate("/home");
 
     } catch (error) {
-      console.error(error);
+      console.error("Error saving product:", error.response?.data || error);
 
       if (error.response?.status === 401) {
         setShowPopup(true);
       }
 
-      alert("Something went wrong");
+      alert(error.response?.data?.error || error.response?.data?.message || "Could not save the product. Please check the form and try again.");
 
     } finally {
       setLoading(false);
@@ -229,14 +263,15 @@ const SellProduct = () => {
   // ================= DESIGN CLASS =================
 
   const inputClass =
-    "w-full bg-gray-100 border border-gray-300 rounded-xl px-4 py-3 outline-none focus:border-blue-500";
+    "rewear-input";
 
 
   return (
     <>
       <Navbar />
 
-      <div className="min-h-screen bg-gradient-to-br from-slate-100 to-blue-50 py-10 px-4">
+      <div className="rewear-page">
+        <div className="rewear-sell-container">
 
         {/* LOGIN POPUP */}
 
@@ -265,20 +300,20 @@ const SellProduct = () => {
 
         {/* PAGE TITLE */}
 
-        <div className="max-w-6xl mx-auto">
-          <h1 className="text-4xl font-bold text-center text-blue-900 mb-10">
-            {postId === 0 ? "Sell Your Product" : "Update Product"}
-          </h1>
+        <div className="rewear-page-heading">
+          <p>Marketplace listing</p>
+          <h1>{postId === 0 ? "Sell your product" : "Update product"}</h1>
+        </div>
 
 
           {/* MAIN GRID */}
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="rewear-sell-layout">
 
 
             {/* FORM SECTION */}
 
-            <div className="lg:col-span-2 bg-white rounded-3xl shadow-lg p-8">
+            <div className="rewear-panel rewear-form-panel">
 
               <form onSubmit={handleSubmit} className="space-y-6">
 
@@ -311,19 +346,12 @@ const SellProduct = () => {
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
                   >
-                    {[
-                      "Clothes",
-                      "Cars",
-                      "Mobiles",
-                      "Books",
-                      "Pets",
-                      "Appliances",
-                      "Toys",
-                      "Bikes",
-                      "Furniture",
-                    ].map((item) => (
-                      <option key={item} value={item}>
-                        {item}
+                    {category && !categories.some((item) => item.name === category) ? (
+                      <option value={category}>{category}</option>
+                    ) : null}
+                    {categories.map((item) => (
+                      <option key={item.id} value={item.name}>
+                        {item.name}
                       </option>
                     ))}
                   </select>
@@ -423,7 +451,7 @@ const SellProduct = () => {
                     multiple
                     accept="image/*"
                     onChange={handleFileChange}
-                    className="w-full border border-dashed border-blue-400 rounded-xl p-4 bg-blue-50"
+                    className="rewear-upload"
                   />
                 </div>
 
@@ -439,7 +467,7 @@ const SellProduct = () => {
                       <img
                         src={
                           typeof image === "string"
-                            ? `http://localhost:8000/uploads/${image}`
+                            ? (/^https?:\/\//i.test(image) ? image : `http://localhost:8000/uploads/${image}`)
                             : URL.createObjectURL(image)
                         }
                         alt="preview"
@@ -463,7 +491,7 @@ const SellProduct = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white py-4 rounded-xl font-semibold text-lg hover:scale-[1.01] transition-all"
+                  className="rewear-submit"
                 >
                   {loading
                     ? "Processing..."
@@ -477,11 +505,9 @@ const SellProduct = () => {
 
             {/* SIDEBAR */}
 
-            <div className="bg-white rounded-3xl shadow-lg p-6 h-fit">
+            <div className="rewear-panel rewear-listings-panel">
 
-              <h2 className="text-2xl font-bold text-blue-900 mb-6">
-                Your Products
-              </h2>
+              <h2>Your listings</h2>
 
 
               {userProducts.length === 0 ? (
@@ -489,7 +515,7 @@ const SellProduct = () => {
                   No products posted yet.
                 </p>
               ) : (
-                <div className="space-y-5">
+                <div className="rewear-product-grid">
 
                   {userProducts.map((product) => {
                     let images = [];
@@ -517,27 +543,25 @@ const SellProduct = () => {
                     return (
                       <div
                         key={product.id}
-                        className="border rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition"
+                        className="rewear-listing-card"
                       >
 
                         <img
                           src={images.length > 0 
-                            ? `http://localhost:8000/uploads/${images[0]}`
+                            ? (/^https?:\/\//i.test(images[0]) ? images[0] : `http://localhost:8000/uploads/${images[0]}`)
                             : fallbackImage
                           }
                           alt="product"
                           className="w-full h-48 object-cover"
                         />
 
-                        <div className="p-4">
-                          <h3 className="font-bold text-lg text-gray-800">
+                        <div className="rewear-listing-card-body">
+                          <h3>
                             {product.p_name}
                           </h3>
 
-                          <div className="flex justify-between items-center mt-3">
-                            <p className="font-semibold text-blue-700 text-lg">
-                              ₹ {product.price}
-                            </p>
+                          <div className="rewear-listing-meta">
+                            <strong>₹ {product.price}</strong>
 
                             <span
                               className={`px-3 py-1 rounded-full text-sm font-medium ${

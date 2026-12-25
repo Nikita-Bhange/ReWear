@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS users (
     verification_token VARCHAR(255) DEFAULT NULL,
     verification_token_expires_at DATETIME DEFAULT NULL,
     verified_at DATETIME DEFAULT NULL,
+    otp VARCHAR(6) DEFAULT NULL,
+    otp_expires_at DATETIME DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
@@ -37,7 +39,7 @@ CREATE TABLE IF NOT EXISTS category (
 );
 
 -- Insert default categories
-INSERT INTO category (cat_name) VALUES 
+INSERT IGNORE INTO category (cat_name) VALUES
 ('Clothes'),
 ('Cars'),
 ('Mobiles'),
@@ -55,6 +57,7 @@ INSERT INTO category (cat_name) VALUES
 CREATE TABLE IF NOT EXISTS product (
     id INT AUTO_INCREMENT PRIMARY KEY,
     c_id INT NOT NULL,
+    category_id INT DEFAULT NULL,
     seller_id INT NOT NULL,
     p_name VARCHAR(255) NOT NULL,
     p_desc TEXT NOT NULL,
@@ -68,6 +71,7 @@ CREATE TABLE IF NOT EXISTS product (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (c_id) REFERENCES category(id) ON DELETE CASCADE,
+    FOREIGN KEY (category_id) REFERENCES category(id),
     FOREIGN KEY (seller_id) REFERENCES users(id) ON DELETE CASCADE
 );
 

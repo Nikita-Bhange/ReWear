@@ -1,10 +1,14 @@
 import React, { useState, useEffect, useContext } from "react";
-import { Delete, Add, Remove, ShoppingBag } from "@mui/icons-material";
+import Delete from "@mui/icons-material/Delete";
+import Add from "@mui/icons-material/Add";
+import Remove from "@mui/icons-material/Remove";
+import ShoppingBag from "@mui/icons-material/ShoppingBag";
 import Navbar from "../Components/Navbar";
 import Footer from "../Components/Footer";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { UserContext } from "../Context/User.jsx";
+import "../styles/client.css";
 
 const AddToCart = () => { 
   const { user } = useContext(UserContext);
@@ -12,6 +16,7 @@ const AddToCart = () => {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 const token = localStorage.getItem("token");
+const authHeaders = token && token !== "undefined" ? { Authorization: `Bearer ${token}` } : {};
   // Fetch cart items
   const fetchCartItems = async () => {
     if (!user?.id) {
@@ -22,9 +27,7 @@ const token = localStorage.getItem("token");
     try {
       setLoading(true);
       const response = await axios.get(`http://localhost:8000/api/cart/${user.id}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: authHeaders,
         withCredentials: true,
       });
       const data = response.data;
@@ -44,9 +47,7 @@ const token = localStorage.getItem("token");
   const handleDeleteItem = async (cartId) => {
     try {
       const response = await axios.delete(`http://localhost:8000/api/cart/${cartId}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: authHeaders,
         withCredentials: true,
       });
       if (response.status === 200) {
@@ -73,7 +74,7 @@ const token = localStorage.getItem("token");
       await axios.put(`http://localhost:8000/api/cart/${cartId}`, 
         { quantity: newQuantity },
         {
-          headers: { Authorization: `Bearer ${token}` },
+          headers: authHeaders,
           withCredentials: true,
         }
       );
@@ -116,7 +117,7 @@ const token = localStorage.getItem("token");
         return fallbackImage;
       }
       if (Array.isArray(images) && images.length > 0) {
-        return `http://localhost:8000/uploads/${images[0]}`;
+        return /^https?:\/\//i.test(images[0]) ? images[0] : `http://localhost:8000/uploads/${images[0]}`;
       }
       return fallbackImage;
     } catch (error) {
@@ -139,8 +140,9 @@ const token = localStorage.getItem("token");
   return (
     <>
       <Navbar />
-      <div className="min-h-screen p-4 sm:p-10 bg-amber-50 m-4 sm:m-10 pt-14">
-        <h1 className="font-bold text-3xl text-blue-900 mb-6 border-b pb-2">
+      <main className="rewear-page rewear-cart-page">
+      <div className="rewear-cart-container">
+        <h1 className="rewear-cart-title">
           Shopping Cart ({cartItems.length} items)
         </h1>
         {cartItems.length === 0 ? (
@@ -238,6 +240,7 @@ const token = localStorage.getItem("token");
           </div>
         )}
       </div>
+      </main>
       <Footer />
     </>
   );

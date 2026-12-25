@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useContext } from "react";
 import { useParams, useLocation, Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { ShoppingCartOutlined } from "@mui/icons-material";
+import ShoppingCartOutlined from "@mui/icons-material/ShoppingCartOutlined";
 import ImageSlider from "../Components/ImageSlider";
 import Navbar from "../Components/Navbar.jsx";
+import { UserContext } from "../Context/User.jsx";
+import "../styles/client.css";
 const parseImages = (rawImage) => {
   if (!rawImage) return [];
   if (Array.isArray(rawImage)) return rawImage;
@@ -33,9 +35,14 @@ const ProductPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const location = useLocation();
+  const { user } = useContext(UserContext);
   const productId = id || location.state?.productId;
   const [seller, setSeller] = useState({});
+  const [chatLoading, setChatLoading] = useState(false);
+  const [cartLoading, setCartLoading] = useState(false);
+  const [cartAdded, setCartAdded] = useState(false);
   const [showPopup, setShowPopup] = useState(false);
+  const isOwnListing = Number(user?.id) === Number(product.seller_id);
 // const user = JSON.parse(localStorage.getItem("user"));
 // const currentUserId = user ? user.id : null;
   useEffect(() => {
@@ -57,10 +64,9 @@ const ProductPage = () => {
 
   useEffect(() => {
     if (product.seller_id) {
-      setSeller({
-        address: `Seller ID: ${product.seller_id}`,
-        contact: "Contact seller for details",
-      });
+      axios.get(`http://localhost:8000/api/profile/address/${product.seller_id}`, { withCredentials: true })
+        .then((response) => setSeller(response.data.address || {}))
+        .catch(() => setSeller({}));
     }
   }, [product.seller_id]);
 
@@ -68,12 +74,38 @@ const ProductPage = () => {
     (img) => typeof img === "string" && img.trim() !== ""
   );
 
+  const handleAddToCart = async () => {
+    if (!product.id || cartLoading || cartAdded || isOwnListing || product.status !== "available") return;
+    setCartLoading(true);
+    try {
+      const token = localStorage.getItem("token");
+      await axios.post(
+        `http://localhost:8000/api/cart/add/${product.id}`,
+        {},
+        {
+          headers: token && token !== "undefined" ? { Authorization: `Bearer ${token}` } : {},
+          withCredentials: true,
+        }
+      );
+      setCartAdded(true);
+      window.dispatchEvent(new Event("cart-updated"));
+    } catch (error) {
+      console.error("Cart error:", error);
+      if (error.response?.status === 401) alert("Please log in to add items to your cart.");
+      else if (error.response?.status === 400) alert(error.response?.data?.error || "This product cannot be added to your cart.");
+      else alert("Failed to add to cart. Please try again.");
+    } finally {
+      setCartLoading(false);
+    }
+  };
+
  const handleOpenChat = async () => {
+  if (!product?.id || chatLoading) return;
+  setChatLoading(true);
   try {
-    const productId = product?.id;
     const response = await axios.post(
       "http://localhost:8000/api/chat/create",
-      { productId },
+      { productId: product.id },
       {
         withCredentials: true,
       }
@@ -81,6 +113,7 @@ const ProductPage = () => {
 
     console.log("Chat created/found:", response.data);
 
+    if (!response.data?.chatId) throw new Error("Chat could not be opened");
     navigate(`/chat/${response.data.chatId}`);
 
   } catch (error) {
@@ -88,6 +121,9 @@ const ProductPage = () => {
       "Error creating chat:",
       error.response?.data || error.message
     );
+    alert(error.response?.data?.message || "Could not start a chat. Please try again.");
+  } finally {
+    setChatLoading(false);
   }
 };
   return (
@@ -107,8 +143,8 @@ const ProductPage = () => {
           </div>
         </div>
       )}
-      <div className="min-h-screen bg-gray-100">
-        <div className="mx-auto max-w-7xl px-4 py-6">
+      <div className="rewear-page rewear-product-detail">
+        <div className="rewear-product-detail-container">
           <div className="flex flex-col gap-6 lg:flex-row">
             <div className="lg:w-2/3">
               <ImageSlider images={images} />
@@ -133,13 +169,11 @@ const ProductPage = () => {
                 </p>
 
                 <div className="mt-4 flex gap-3">
-                  <button className="flex-1 rounded bg-teal-500 py-2 font-semibold text-white">
-                    CALL
-                  </button>
                   <button
                     onClick={handleOpenChat}
-                    className="flex-1 rounded bg-teal-500 py-2 font-semibold text-white">
-                    Chat with Seller
+                    disabled={chatLoading || !product.id || isOwnListing}
+                    className="flex-1 rounded bg-teal-500 py-2 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60">
+                    {chatLoading ? "Opening chat..." : "Chat with Seller"}
                   </button>
                 </div>
 
@@ -188,16 +222,18 @@ const ProductPage = () => {
 
             <div className="flex flex-row">
               <button
-                className="mr-4 mb-6 h-11 w-[20vw] cursor-pointer"
+                type="button"
+                onClick={handleAddToCart}
+                disabled={cartLoading || cartAdded || isOwnListing || product.status !== "available"}
+                className="rewear-detail-add-cart mr-4 mb-6 h-11 cursor-pointer"
                 style={{
-                  borderWidth: "4px",
+                  border: "1px solid #244C3B",
                   borderRadius: "12px",
-                  borderImageSlice: "1",
-                  borderImageSource:
-                    "linear-gradient(90deg, rgba(11,205,220,1) 0%, rgba(44,108,223,1) 100%)",
+                  background: "#244C3B",
+                  color: "#FFFFFF",
                 }}
               >
-                <ShoppingCartOutlined /> Add to cart
+                <ShoppingCartOutlined /> {cartLoading ? "Adding..." : cartAdded ? "Added to cart" : "Add to cart"}
               </button>
               <Link to={`/payment/${product.id}/${product.seller_id}`}>
                 <button className="h-11 w-[20vw] cursor-pointer bg-cyan-500 font-semibold text-white hover:bg-cyan-600">

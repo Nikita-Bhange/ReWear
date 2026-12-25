@@ -12,10 +12,9 @@ export const login = async (req, res) => {
   try {
     const email = normalizeEmail(req.body?.email);
     const password = req.body?.password;
-    const role = req.body?.role;
 
-    if (!email || !password || !role) {
-      return res.status(400).json({ message: "Email, password, and role are required" });
+    if (!email || !password) {
+      return res.status(400).json({ message: "Email and password are required" });
     }
      
     //if we export db.promise() in db function when we can use
@@ -30,12 +29,8 @@ export const login = async (req, res) => {
 
     const user = users[0];
 
-    if (user.role !== role) {
-      return res.status(403).json({
-        message: `This account is registered as a ${user.role}. Please use the ${user.role} login.`,
-        code: "ROLE_MISMATCH",
-        expectedRole: user.role,
-      });
+    if (user.is_active !== null && user.is_active !== undefined && Number(user.is_active) === 0) {
+      return res.status(403).json({ message: "Account is blocked" });
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
@@ -104,7 +99,7 @@ export const verifyOtp = (req, res) => {
     }
 
     const updateQuery =
-      "UPDATE users SET is_verified=1, otp=NULL, otp_expires_at=NULL WHERE email=?";
+      "UPDATE users SET is_verified=1, verified_at=NOW(), otp=NULL, otp_expires_at=NULL WHERE email=?";
 
     db.query(updateQuery, [email], (err) => {
       if (err) {
@@ -152,8 +147,7 @@ export const register = async (req, res) => {
     const username = normalizeName(req.body?.username);
     const email = normalizeEmail(req.body?.email);
     const password = req.body?.password;
-    const role = req.body?.role;
-    const userRole = role === "admin" ? "admin" : "user";
+    const userRole = "user";
 
     if (!username || !email || !password) {
       return res.status(400).json({ message: "Please provide name, email, and password" });

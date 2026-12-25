@@ -19,19 +19,30 @@ export const createInvoice = async (req, res) => {
 
         const userInfo = jwt.verify(token, process.env.JWT_SECRET);
 
-        const {
-            order_id,
-            buyer_name,
-            buyer_email,
-            buyer_address,
-            product_name,
-            amount,
-            payment_method
-        } = req.body;
-
-        if (!order_id || !buyer_name || !amount) {
-            return res.status(400).json({ error: "Required fields missing" });
+        const orderId = Number(req.body?.order_id);
+        if (!Number.isInteger(orderId) || orderId < 1) {
+            return res.status(400).json({ error: "A valid order_id is required" });
         }
+
+        // Read invoice details from the saved order and account so missing or
+        // stale frontend fields do not cause the required invoice columns to fail.
+        const [orders] = await db.promise().query(
+            `SELECT u.username AS buyer_name, u.email AS buyer_email,
+                    p.p_name AS product_name, o.amount, o.payment_method,
+                    CONCAT_WS(', ', NULLIF(pr.address, ''), NULLIF(pr.city, ''),
+                      NULLIF(pr.state, ''), NULLIF(pr.pincode, '')) AS buyer_address
+             FROM order_detail o
+             JOIN users u ON u.id = o.buyer_id
+             JOIN product p ON p.id = o.p_id
+             LEFT JOIN profiles pr ON pr.userid = u.id
+             WHERE o.id = ? AND o.buyer_id = ? LIMIT 1`,
+            [orderId, userInfo.id]
+        );
+        if (!orders.length) {
+            return res.status(404).json({ error: "Order not found" });
+        }
+        const order = orders[0];
+        const buyerAddress = order.buyer_address || "Not provided";
 
         const invoiceNumber = generateInvoiceNumber();
 
@@ -39,25 +50,20 @@ export const createInvoice = async (req, res) => {
             (order_id, invoice_number, buyer_name, buyer_email, buyer_address, product_name, amount, payment_method, invoice_date) 
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURDATE())`;
 
-        db.query(q, [
-            order_id,
+        const [result] = await db.promise().query(q, [
+            orderId,
             invoiceNumber,
-            buyer_name,
-            buyer_email,
-            buyer_address,
-            product_name,
-            amount,
-            payment_method
-        ], (err, result) => {
-            if (err) {
-                console.error("Database Error:", err);
-                return res.status(500).json({ error: "Database error" });
-            }
-            res.status(201).json({
-                message: "Invoice created successfully",
-                invoiceId: result.insertId,
-                invoiceNumber: invoiceNumber
-            });
+            order.buyer_name,
+            order.buyer_email,
+            buyerAddress,
+            order.product_name,
+            order.amount,
+            order.payment_method || "cod"
+        ]);
+        return res.status(201).json({
+            message: "Invoice created successfully",
+            invoiceId: result.insertId,
+            invoiceNumber,
         });
     } catch (error) {
         console.error("Server Error:", error);

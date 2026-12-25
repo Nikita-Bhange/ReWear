@@ -1,6 +1,7 @@
 import express from "express"
 import cors from 'cors'
 import dotenv from 'dotenv'
+import { fileURLToPath } from "url";
 import {db} from "./connect.js"
 import { initializeChatSocket } from "./socket/chatSocket.js";
 import http from "http";
@@ -16,9 +17,14 @@ import paymentRoutes from "./routes/payment.js"
 import cookieParser from "cookie-parser";
 import profileRoute from "./routes/profileRoute.js";
 import chatRoutes from "./routes/chatRoutes.js";
+import { ensureChatSchema } from "./utils/ensureChatSchema.js";
+import { ensurePaymentSchema } from "./utils/ensurePaymentSchema.js";
+import { ensureInvoiceSchema } from "./utils/ensureInvoiceSchema.js";
+import { ensureUserSchema } from "./utils/ensureUserSchema.js";
 
-// import { ensureAuthSchema } from "./utils/ensureAuthSchema.js";
-dotenv.config();
+// Load .env relative to this backend entry point, even when npm/node is
+// launched from the repository root.
+dotenv.config({ path: fileURLToPath(new URL(".env", import.meta.url)) });
 
 const app = express()
 app.use(express.json())
@@ -50,17 +56,7 @@ app.use("/uploads", express.static("uploads"));
 
 
 // app.use('/user', userRoutes);
-console.log(process.env.SMTP_HOST);
-console.log(process.env.SMTP_PORT);
-console.log(process.env.SMTP_USER);
-console.log(process.env.SMTP_PASS);
-
-
 app.use("/api/auth", authRoutes);
-app.use("/api/auth", authRoutes); //this cause problem because send-otp is not defined in authRoutes
-app.use("/api/auth", authRoutes); //These duplicate mounts are intercepting the request before it reaches your profile route.
-app.use("/api/auth/profile", authRoutes);
-
 
 app.use("/api/profile", profileRoute);
 app.use('/api/category', categoryRoutes);
@@ -78,8 +74,23 @@ app.get('/', (req, res) => {
     res.send('Server is alive!');
 });
 
-server.listen(8000, () => {
-    console.log("Server running on port 8000");
+const port = Number(process.env.PORT) || 8000;
+
+server.on("error", (error) => {
+    if (error.code === "EADDRINUSE") {
+        console.error(`Port ${port} is already in use. Stop the other process or set PORT to another port.`);
+        process.exitCode = 1;
+        return;
+    }
+    console.error("Server error:", error.message);
+    process.exitCode = 1;
 });
+
+Promise.all([ensureChatSchema(), ensurePaymentSchema(), ensureInvoiceSchema(), ensureUserSchema()])
+    .then(() => server.listen(port, () => console.log(`Server running on port ${port}`)))
+    .catch((error) => {
+        console.error("Unable to initialize server schema:", error.message);
+        process.exitCode = 1;
+    });
 // app.listen(8000, () => console.log("Server running on port 8000"));
 

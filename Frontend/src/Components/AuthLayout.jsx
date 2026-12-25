@@ -1,4 +1,5 @@
 import React from "react";
+import "../styles/client.css";
 
 const AuthLayout = ({
   title,
@@ -9,27 +10,27 @@ const AuthLayout = ({
   children,
 }) => {
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top,_#dcfce7,_#f0fdf4_42%,_#ecfdf5_100%)] px-4 py-6 sm:px-6 lg:px-8">
-  <div className="mx-auto grid min-h-[calc(100vh-3rem)] max-w-6xl overflow-hidden rounded-[32px] border border-white/70 bg-white/75 shadow-[0_25px_80px_rgba(22,101,52,0.12)] backdrop-blur md:grid-cols-[1.1fr_0.9fr]">
-    <aside className="relative hidden overflow-hidden bg-[linear-gradient(160deg,_#14532d_0%,_#15803d_45%,_#22c55e_100%)] p-10 text-white md:flex md:flex-col md:justify-between lg:p-14">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.22),_transparent_30%),radial-gradient(circle_at_bottom_left,_rgba(255,255,255,0.18),_transparent_26%)]" />
+    <div className="rewear-auth-page">
+      <div className="rewear-auth-shell">
+        <aside className="rewear-auth-aside">
+          <div className="rewear-auth-aside-pattern" />
           <div className="relative">
-            <p className="text-sm font-semibold uppercase tracking-[0.35em] text-white/75">
+            <p className="rewear-auth-brand">
               ReWear Marketplace
             </p>
-            <h1 className="mt-6 max-w-md text-4xl font-semibold leading-tight lg:text-5xl">
-              {sideTitle}
+            <h1 className="rewear-auth-side-title">
+              {sideTitle || "Give pre-loved items a better next chapter."}
             </h1>
-            <p className="mt-5 max-w-md text-lg leading-8 text-white/85">
-              {sideText}
+            <p className="rewear-auth-side-text">
+              {sideText || "Buy thoughtfully, sell easily, and keep quality pieces in circulation."}
             </p>
           </div>
 
-          <div className="relative rounded-3xl border border-white/20 bg-white/10 p-6 backdrop-blur">
-            <p className="text-sm uppercase tracking-[0.3em] text-white/70">
+          <div className="rewear-auth-promise">
+            <p>
               Why ReWear?
             </p>
-            <div className="mt-4 space-y-3 text-sm text-white/85">
+            <div>
               <p>Create an account and start buying or selling today.</p>
               <p>Turn Clutter into Cash, and Deals into Discoveries.</p>
               <p>Connecting Buyers and Sellers for a Greener Future.</p>
@@ -37,18 +38,18 @@ const AuthLayout = ({
           </div>
         </aside>
 
-        <main className="flex items-center justify-center p-5 sm:p-8 lg:p-12">
-          <div className="w-full max-w-xl">
+        <main className="rewear-auth-main">
+          <div className="rewear-auth-content">
             {eyebrow ? (
-              <p className="text-sm font-semibold uppercase tracking-[0.3em] text-sky-700">
+              <p className="rewear-auth-eyebrow">
                 {eyebrow}
               </p>
             ) : null}
-            <h2 className="mt-3 text-3xl font-semibold text-slate-900 sm:text-4xl">
+            <h2 className="rewear-auth-title">
               {title}
             </h2>
-            <p className="mt-3 text-base leading-7 text-slate-600">{subtitle}</p>
-            <div className="mt-8 rounded-[28px] border border-slate-200/80 bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.06)] sm:p-7">
+            {subtitle ? <p className="rewear-auth-subtitle">{subtitle}</p> : null}
+            <div className="rewear-auth-card">
               {children}
             </div>
           </div>

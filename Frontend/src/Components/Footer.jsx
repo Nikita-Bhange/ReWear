@@ -1,28 +1,30 @@
-import React from 'react'
+import React from "react";
+import { NavLink } from "react-router-dom";
+import "../styles/client.css";
 
-const Footer = () => {
-  return (
-    <>
-    <div className='bg-blue-950 flex flex-row p-7 justify-between'>
+const Footer = () => (
+  <footer className="rewear-footer">
+    <div className="rewear-footer-inner">
+      <div className="rewear-footer-brand">
+        <div className="rewear-brand-mark">R</div>
         <div>
-            <h1 className='text-white font-bold text-xl'>SecondHand Hub</h1>
-            <p className='text-white'>The Sustainable marketplace for buying and selling preloved items.</p>
+          <strong>ReWear</strong>
+          <p>A thoughtful marketplace for pre-loved pieces and a lighter footprint.</p>
         </div>
-        <div>
-            <h2 className='text-xl text-white'>Quick Links</h2>
-            <ul className='text-white list-disc pl-8'>
-                <li >All Products</li>
-                <li>Categories</li>
-                <li>Sell Now</li>
-                <li>About Us</li>
-            </ul>
-        </div>
-        <div>
-
-        </div>
+      </div>
+      <nav aria-label="Footer navigation">
+        <strong>Explore</strong>
+        <NavLink to="/home">Home</NavLink>
+        <NavLink to="/home#categories">Categories</NavLink>
+        <NavLink to="/sellproduct">Sell now</NavLink>
+        <NavLink to="/aboutus">About us</NavLink>
+      </nav>
+      <div className="rewear-footer-note">
+        <strong>Our promise</strong>
+        <p>Buy thoughtfully. Sell easily. Keep good things in use.</p>
+      </div>
     </div>
-    </>
-  )
-}
+  </footer>
+);
 
-export default Footer
+export default Footer;

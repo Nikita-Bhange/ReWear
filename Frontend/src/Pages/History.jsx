@@ -33,6 +33,24 @@ const History = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("purchased");
+  const [deletingOrderId, setDeletingOrderId] = useState(null);
+
+  const deleteOrder = async (order) => {
+    if (!window.confirm(`Delete order #${order.id} from order history?`)) return;
+    setDeletingOrderId(order.id);
+    try {
+      const token = localStorage.getItem("token");
+      await axios.delete(`http://localhost:8000/api/order/${order.id}`, {
+        headers: token && token !== "undefined" ? { Authorization: `Bearer ${token}` } : {},
+        withCredentials: true,
+      });
+      setOrders((current) => current.filter((item) => Number(item.id) !== Number(order.id)));
+    } catch (error) {
+      alert(error.response?.data?.message || error.response?.data?.error || "Could not delete this order.");
+    } finally {
+      setDeletingOrderId(null);
+    }
+  };
 
   useEffect(() => {
     const fetchOrders = async () => {
@@ -86,7 +104,7 @@ const History = () => {
           <div className="md:w-48 h-48 md:h-auto">
             {images.length > 0 ? (
               <img
-                src={`http://localhost:8000/uploads/${images[0]}`}
+                src={/^https?:\/\//i.test(images[0]) ? images[0] : `http://localhost:8000/uploads/${images[0]}`}
                 alt={order.p_name}
                 className="w-full h-full object-cover"
               />
@@ -144,6 +162,16 @@ const History = () => {
                   className="px-4 py-2 border border-blue-500 text-blue-500 rounded-lg hover:bg-blue-50 transition"
                 >
                   Download Invoice
+                </button>
+              )}
+              {["Pending", "Cancelled"].includes(order.status) && ["Pending", "Failed"].includes(order.payment_status) && (
+                <button
+                  type="button"
+                  onClick={() => deleteOrder(order)}
+                  disabled={deletingOrderId === order.id}
+                  className="px-4 py-2 border border-red-500 text-red-600 rounded-lg hover:bg-red-50 transition disabled:opacity-60"
+                >
+                  {deletingOrderId === order.id ? "Deleting..." : "Delete"}
                 </button>
               )}
             </div>

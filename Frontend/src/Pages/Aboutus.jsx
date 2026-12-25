@@ -1,7 +1,10 @@
 import React from "react";
-
-const Aboutus = () => {
+import Navbar from "../Components/Navbar";
+import Footer from "../Components/Footer";
+const Aboutus = ({ embedded = false }) => {
   return (
+    <>
+    {!embedded && <Navbar />}
     <div className="bg-slate-50 px-4 py-16 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         <div className="mb-10 text-center">
@@ -45,6 +48,8 @@ const Aboutus = () => {
         </div>
       </div>
     </div>
+    {!embedded && <Footer />}
+    </>
   );
 };
 

@@ -24,7 +24,7 @@ export const UserContextProvider = ({children}) =>{
           setUser(res.data.user);
         }
 
-        return { success: true, user: res.data.user };
+        return { success: true, user: res.data.user, token: res.data.user?.token };
     } catch (error) {
       const status = error?.response?.status;
       if (status !== 401 && status !== 403) {

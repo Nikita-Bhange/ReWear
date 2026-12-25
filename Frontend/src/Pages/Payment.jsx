@@ -4,18 +4,38 @@ import axios from "axios";
 import Navbar from "../Components/Navbar.jsx";
 import Footer from "../Components/Footer.jsx";
 import { UserContext } from "../Context/User.jsx";
+import "../styles/client.css";
 
 // ─── Razorpay Script Loader ───────────────────────────────────────────────────
 const loadRazorpayScript = () => {
   return new Promise((resolve) => {
-    if (document.getElementById("razorpay-script")) return resolve(true);
-    const script = document.createElement("script");
-    script.id = "razorpay-script";
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
+    if (window.Razorpay) return resolve(true);
+    let script = document.getElementById("razorpay-script");
+    if (!script) {
+      script = document.createElement("script");
+      script.id = "razorpay-script";
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    }
+    if (script.dataset.loadState === "failed") return resolve(false);
+    if (script.dataset.loadState === "loaded") return resolve(Boolean(window.Razorpay));
+    script.addEventListener("load", () => {
+      script.dataset.loadState = "loaded";
+      resolve(Boolean(window.Razorpay));
+    }, { once: true });
+    script.addEventListener("error", () => {
+      script.dataset.loadState = "failed";
+      resolve(false);
+    }, { once: true });
+    if (!script.isConnected) document.body.appendChild(script);
   });
+};
+
+const getAuthConfig = () => {
+  const token = localStorage.getItem("token");
+  return {
+    withCredentials: true,
+    headers: token && token !== "undefined" ? { Authorization: `Bearer ${token}` } : {},
+  };
 };
 
 const parseImages = (rawImage) => {
@@ -49,6 +69,8 @@ const Payment = () => {
   const { user } = useContext(UserContext);
 
   const [product, setProduct] = useState({});
+  const isOwnProduct = Number(user?.id) === Number(product.seller_id);
+  const isSoldProduct = product.status === "sold";
   const [seller, setSeller] = useState({});
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
@@ -81,7 +103,7 @@ const Payment = () => {
       try {
         const response = await axios.get(
           `http://localhost:8000/api/profile/address/${sellerId}`,
-          { withCredentials: true }
+          getAuthConfig()
         );
         if (response.data.address) {
           setSeller(response.data.address);
@@ -95,7 +117,7 @@ const Payment = () => {
       try {
         const response = await axios.get(
           `http://localhost:8000/api/profile/address/${user?.id}`,
-          { withCredentials: true }
+          getAuthConfig()
         );
         if (response.data.address) {
           setAddress(response.data.address);
@@ -127,13 +149,21 @@ const Payment = () => {
         amount: product.price,
         payment_method: paymentMethod,
       },
-      { withCredentials: true }
+      getAuthConfig()
     );
   };
 
   // ─── Main Payment Handler ────────────────────────────────────────────────────
   const handlePayment = async (e) => {
     e.preventDefault();
+    if (isOwnProduct) {
+      alert("You cannot buy your own listing.");
+      return;
+    }
+    if (isSoldProduct) {
+      alert("This product has already been sold.");
+      return;
+    }
     setProcessing(true);
 
     try {
@@ -145,7 +175,7 @@ const Payment = () => {
           payment_method: paymentMethod,
           amount: product.price,
         },
-        { withCredentials: true }
+        getAuthConfig()
       );
 
       const { orderId } = orderResponse.data;
@@ -160,14 +190,7 @@ const Payment = () => {
             order_id: orderId,
             payment_method: "cod",
           },
-          { withCredentials: true }
-        );
-
-        // Mark product as sold
-        await axios.put(
-          `http://localhost:8000/api/post/update/${productId}`,
-          { ...product, status: "sold" },
-          { withCredentials: true }
+          getAuthConfig()
         );
 
         await generateInvoice(orderId);
@@ -194,7 +217,7 @@ const Payment = () => {
           order_id: orderId,
           payment_method: paymentMethod,
         },
-        { withCredentials: true }
+        getAuthConfig()
       );
 
       const { razorpay_order_id, amount, currency, key_id } =
@@ -228,16 +251,10 @@ const Payment = () => {
                 order_id: orderId,
                 payment_method: paymentMethod,
               },
-              { withCredentials: true }
+              getAuthConfig()
             );
 
             if (verifyRes.data.success) {
-              // Mark product as sold
-              await axios.put(
-                `http://localhost:8000/api/post/update/${productId}`,
-                { ...product, status: "sold" },
-                { withCredentials: true }
-              );
               await generateInvoice(orderId);
               alert("Payment successful! Order placed.");
               navigate("/history");
@@ -268,7 +285,7 @@ const Payment = () => {
           await axios.post(
             "http://localhost:8000/api/payment/verify",
             { order_id: orderId, failed: true },
-            { withCredentials: true }
+            getAuthConfig()
           );
         } catch (_) {}
         alert(`Payment failed: ${response.error.description}`);
@@ -278,12 +295,17 @@ const Payment = () => {
       rzp.open();
 
     } catch (error) {
-      console.error("Payment error:", error);
+      console.error("Payment error:", {
+        url: error.config?.url,
+        status: error.response?.status,
+        response: error.response?.data,
+        message: error.message,
+      });
       if (error.response?.status === 401) {
         alert("Please login to continue");
         navigate("/login");
       } else {
-        alert(error.response?.data?.message || "Something went wrong. Please try again.");
+        alert(error.response?.data?.message || error.response?.data?.error || "Something went wrong. Please try again.");
       }
       setProcessing(false);
     }
@@ -308,8 +330,8 @@ const Payment = () => {
   return (
     <>
       <Navbar />
-      <div className="min-h-screen bg-gray-100 py-10 px-4">
-        <div className="max-w-6xl mx-auto">
+      <div className="rewear-page rewear-checkout-page">
+        <div className="rewear-checkout-container">
           <h1 className="text-3xl font-bold text-blue-900 mb-8 text-center">
             Payment
           </h1>
@@ -326,7 +348,7 @@ const Payment = () => {
                 <div className="flex gap-6">
                   {images.length > 0 && (
                     <img
-                      src={`http://localhost:8000/uploads/${images[0]}`}
+                      src={/^https?:\/\//i.test(images[0]) ? images[0] : `http://localhost:8000/uploads/${images[0]}`}
                       alt={product.p_name}
                       className="w-32 h-32 object-cover rounded-lg"
                     />
@@ -539,11 +561,15 @@ const Payment = () => {
 
                 <button
                   onClick={handlePayment}
-                  disabled={processing}
+                  disabled={processing || loading || !product.id || isOwnProduct || isSoldProduct}
                   className="w-full mt-6 bg-gradient-to-r from-cyan-500 to-blue-600 text-white py-4 rounded-xl font-semibold text-lg hover:scale-[1.01] transition-all disabled:opacity-50"
                 >
                   {processing
                     ? "Processing..."
+                    : isOwnProduct
+                    ? "You cannot buy your own listing"
+                    : isSoldProduct
+                    ? "Product already sold"
                     : paymentMethod === "cod"
                     ? "Place Order"
                     : "Pay Now"}
