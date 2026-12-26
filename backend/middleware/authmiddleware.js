@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import { db } from "../connect.js";
+import { getCookieOptions } from "../utils/cookieOptions.js";
 
 export const adminOnly = (req, res, next) => {
   if (req.user.role !== "admin")
@@ -20,7 +21,7 @@ export const protect = async (req, res, next) => {
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const [users] = await db.promise().query(
-      "SELECT id, role, is_active FROM users WHERE id = ? LIMIT 1",
+      "SELECT id, role, is_active, is_verified FROM users WHERE id = ? LIMIT 1",
       [decoded.id]
     );
 
@@ -29,6 +30,9 @@ export const protect = async (req, res, next) => {
     }
     if (users[0].is_active !== null && users[0].is_active !== undefined && Number(users[0].is_active) === 0) {
       return res.status(403).json({ message: "Account is blocked" });
+    }
+    if (Number(users[0].is_verified) !== 1) {
+      return res.status(403).json({ message: "Email verification required" });
     }
 
     req.user = {
@@ -40,12 +44,7 @@ export const protect = async (req, res, next) => {
     if (error?.code?.startsWith("ER_") || error?.code === "ECONNREFUSED") {
       return res.status(500).json({ message: "Authentication database unavailable" });
     }
-    res.clearCookie("token", {
-      path: "/",
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
-    });
+    res.clearCookie("token", getCookieOptions());
 
     res.status(401).json({
       message: "Invalid token",

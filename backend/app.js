@@ -19,7 +19,14 @@ const app = express();
 app.use(express.json());
 app.use(cookieParser());
 app.use(cors({
-  origin: "https://rewear-eta-wheat.vercel.app",
+  origin: (origin, callback) => {
+    const allowedOrigins = new Set([
+      "http://localhost:5173",
+      "https://rewear-eta-wheat.vercel.app",
+      process.env.FRONTEND_URL?.replace(/\/$/, ""),
+    ].filter(Boolean));
+    callback(null, !origin || allowedOrigins.has(origin));
+  },
   methods: ["GET", "POST", "PUT", "DELETE"],
   credentials: true,
 }));

@@ -43,9 +43,14 @@ const start = async () => {
     await Promise.all([ensureChatSchema(), ensurePaymentSchema(), ensureInvoiceSchema(), ensureUserSchema()]);
 
     const server = http.createServer(app);
+    const allowedSocketOrigins = new Set([
+      "http://localhost:5173",
+      "https://rewear-eta-wheat.vercel.app",
+      process.env.FRONTEND_URL?.replace(/\/$/, ""),
+    ].filter(Boolean));
     const io = new Server(server, {
       cors: {
-        origin: "https://rewear-eta-wheat.vercel.app",
+        origin: (origin, callback) => callback(null, !origin || allowedSocketOrigins.has(origin)),
         methods: ["GET", "POST", "PUT", "DELETE"],
         credentials: true,
       },

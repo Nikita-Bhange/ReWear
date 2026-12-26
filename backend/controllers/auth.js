@@ -2,17 +2,12 @@ import bcrypt from "bcryptjs";
 import { db } from "../connect.js";
 import { generateToken } from "../utils/generateToken.js";
 import {sendMail} from "../sendMail.js"
+import { getCookieOptions } from "../utils/cookieOptions.js";
 
 
 
 const normalizeEmail = (email = "") => email.trim().toLowerCase();
 const normalizeName = (value = "") => value.trim();
-const isProduction = process.env.NODE_ENV === "production" ||
-  Boolean(process.env.FRONTEND_URL && process.env.FRONTEND_URL !== "http://localhost:5173");
-const cookieOptions = isProduction
-  ? { secure: true, sameSite: "none" }
-  : { secure: false, sameSite: "lax" };
-
 export const login = async (req, res) => {
   try {
     const email = normalizeEmail(req.body?.email);
@@ -42,12 +37,14 @@ export const login = async (req, res) => {
     if (!isMatch) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
+    if (Number(user.is_verified) !== 1) {
+      return res.status(403).json({ message: "Email verification required" });
+    }
 
     const token = generateToken(user);
 
     res.cookie("token", token, {
-      httpOnly: true,
-      ...cookieOptions,
+      ...getCookieOptions(),
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -215,9 +212,7 @@ export const register = async (req, res) => {
 };
 export const logout = (req, res) => {
   res.clearCookie("token", {
-    path: "/",
-    httpOnly: true,
-    ...cookieOptions,
+    ...getCookieOptions(),
   }).json({ message: "Logged out" });
 };
 
