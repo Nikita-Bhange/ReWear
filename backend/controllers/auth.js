@@ -7,6 +7,11 @@ import {sendMail} from "../sendMail.js"
 
 const normalizeEmail = (email = "") => email.trim().toLowerCase();
 const normalizeName = (value = "") => value.trim();
+const isProduction = process.env.NODE_ENV === "production" ||
+  Boolean(process.env.FRONTEND_URL && process.env.FRONTEND_URL !== "http://localhost:5173");
+const cookieOptions = isProduction
+  ? { secure: true, sameSite: "none" }
+  : { secure: false, sameSite: "lax" };
 
 export const login = async (req, res) => {
   try {
@@ -42,8 +47,7 @@ export const login = async (req, res) => {
 
     res.cookie("token", token, {
       httpOnly: true,
-      secure: false,
-      sameSite: "lax",
+      ...cookieOptions,
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
@@ -213,8 +217,7 @@ export const logout = (req, res) => {
   res.clearCookie("token", {
     path: "/",
     httpOnly: true,
-    secure: false,
-    sameSite: "lax",
+    ...cookieOptions,
   }).json({ message: "Logged out" });
 };
 
