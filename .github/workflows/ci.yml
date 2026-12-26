@@ -51,6 +51,8 @@ jobs:
 
     env:
       JWT_SECRET: rewear-ci-test-secret
+      RAZORPAY_KEY_ID: rzp_test_ci_dummy
+      RAZORPAY_KEY_SECRET: ci_dummy_secret
 
     steps:
       - name: Checkout Repository
