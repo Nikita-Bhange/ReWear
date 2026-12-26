@@ -8,6 +8,9 @@ export const db = mysql.createPool({
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME || "secondhandstoredb",
     waitForConnections: true,
+     ssl: process.env.DB_HOST
+        ? { minVersion: "TLSv1.2" }
+        : undefined,
 });
 
 export default db;
