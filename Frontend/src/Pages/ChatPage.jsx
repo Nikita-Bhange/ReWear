@@ -12,7 +12,7 @@ const ChatPage = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    axios.get("http://localhost:8000/api/chat/my-chats", { withCredentials: true })
+    axios.get(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/chat/my-chats`, { withCredentials: true })
       .then((response) => {
         const selected = response.data.chats?.find((item) => String(item.chatId) === String(chatId));
         if (selected) setChat(selected);

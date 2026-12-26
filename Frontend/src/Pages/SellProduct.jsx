@@ -45,7 +45,7 @@ const SellProduct = () => {
   const [userProducts, setUserProducts] = useState([]);
 
   useEffect(() => {
-    axios.get("http://localhost:8000/api/category")
+    axios.get(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/category`)
       .then((response) => {
         const activeCategories = Array.isArray(response.data) ? response.data : [];
         setCategories(activeCategories);
@@ -59,7 +59,7 @@ const SellProduct = () => {
   const fetchUserProducts = useCallback(async () => {
     try {
       const response = await axios.get(
-        "http://localhost:8000/api/post",
+        `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/post`,
         {
           withCredentials: true,
         }
@@ -77,7 +77,7 @@ const SellProduct = () => {
   const fetchProductDetails = useCallback(async () => {
     try {
       const response = await axios.get(
-        `http://localhost:8000/api/product/${postId}`
+        `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/product/${postId}`
       );
 
       const data = response.data.product[0];
@@ -181,7 +181,7 @@ const SellProduct = () => {
 
       if (postId === 0) {
         await axios.post(
-          "http://localhost:8000/api/post",
+          `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/post`,
           formData,
           {
             headers: {
@@ -199,7 +199,7 @@ const SellProduct = () => {
 
       else {
         await axios.put(
-          `http://localhost:8000/api/post/update/${postId}`,
+          `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/post/update/${postId}`,
           formData,
           {
             headers: {
@@ -241,7 +241,7 @@ const SellProduct = () => {
 
     try {
       await axios.delete(
-        `http://localhost:8000/api/post/${id}`,
+        `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/post/${id}`,
         {
           withCredentials: true,
         }
@@ -465,7 +465,7 @@ const SellProduct = () => {
                       <img
                         src={
                           typeof image === "string"
-                            ? (/^https?:\/\//i.test(image) ? image : `http://localhost:8000/uploads/${image}`)
+                            ? (/^https?:\/\//i.test(image) ? image : `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/uploads/${image}`)
                             : URL.createObjectURL(image)
                         }
                         alt="preview"
@@ -546,7 +546,7 @@ const SellProduct = () => {
 
                         <img
                           src={images.length > 0 
-                            ? (/^https?:\/\//i.test(images[0]) ? images[0] : `http://localhost:8000/uploads/${images[0]}`)
+                            ? (/^https?:\/\//i.test(images[0]) ? images[0] : `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/uploads/${images[0]}`)
                             : fallbackImage
                           }
                           alt="product"

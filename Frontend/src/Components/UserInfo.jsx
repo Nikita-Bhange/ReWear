@@ -24,7 +24,7 @@ const UserInfo = () => {
     const fetchAddress = async () => {
       try {
         setLoading(true);
-        const res = await axios.get(`http://localhost:8000/api/profile/address/${userId}`, { withCredentials: true });
+        const res = await axios.get(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/profile/address/${userId}`, { withCredentials: true });
         if (res.data && res.data.address) {
           setForm(res.data.address);
         }
@@ -56,7 +56,7 @@ const UserInfo = () => {
         setLoading(true);
         const payload = { userid: Number(userId), ...form };
         console.debug("Saving address payload:", payload);
-        const res = await axios.put("http://localhost:8000/api/profile/address", payload, { withCredentials: true });
+        const res = await axios.put(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/profile/address`, payload, { withCredentials: true });
         if (res.status === 200) {
           setEditing(false);
         } else {

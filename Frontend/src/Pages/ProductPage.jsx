@@ -49,7 +49,7 @@ const ProductPage = () => {
     const getProduct = async () => {
       if (!productId) return;
       try {
-        const response = await axios.get(`http://localhost:8000/api/product/${productId}`);
+        const response = await axios.get(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/product/${productId}`);
         if (response.data.product && response.data.product.length > 0) {
           setProduct(response.data.product[0]);
           console.log("Fetched Product:", response.data.product[0]);
@@ -64,7 +64,7 @@ const ProductPage = () => {
 
   useEffect(() => {
     if (product.seller_id) {
-      axios.get(`http://localhost:8000/api/profile/address/${product.seller_id}`, { withCredentials: true })
+      axios.get(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/profile/address/${product.seller_id}`, { withCredentials: true })
         .then((response) => setSeller(response.data.address || {}))
         .catch(() => setSeller({}));
     }
@@ -80,7 +80,7 @@ const ProductPage = () => {
     try {
       const token = localStorage.getItem("token");
       await axios.post(
-        `http://localhost:8000/api/cart/add/${product.id}`,
+        `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/cart/add/${product.id}`,
         {},
         {
           headers: token && token !== "undefined" ? { Authorization: `Bearer ${token}` } : {},
@@ -104,7 +104,7 @@ const ProductPage = () => {
   setChatLoading(true);
   try {
     const response = await axios.post(
-      "http://localhost:8000/api/chat/create",
+      `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/chat/create`,
       { productId: product.id },
       {
         withCredentials: true,

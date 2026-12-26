@@ -20,7 +20,7 @@ const Navbar = () => {
         return;
       }
       try {
-        const response = await axios.get(`http://localhost:8000/api/cart/${user.id}`, {
+        const response = await axios.get(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/cart/${user.id}`, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
           withCredentials: true,
         });

@@ -40,7 +40,7 @@ const History = () => {
     setDeletingOrderId(order.id);
     try {
       const token = localStorage.getItem("token");
-      await axios.delete(`http://localhost:8000/api/order/${order.id}`, {
+      await axios.delete(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/order/${order.id}`, {
         headers: token && token !== "undefined" ? { Authorization: `Bearer ${token}` } : {},
         withCredentials: true,
       });
@@ -57,7 +57,7 @@ const History = () => {
       try {
         setLoading(true);
         const response = await axios.get(
-          `http://localhost:8000/api/order/user/${user?.id}`,
+          `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/order/user/${user?.id}`,
           { withCredentials: true }
         );
         setOrders(response.data.orders || []);
@@ -104,7 +104,7 @@ const History = () => {
           <div className="md:w-48 h-48 md:h-auto">
             {images.length > 0 ? (
               <img
-                src={/^https?:\/\//i.test(images[0]) ? images[0] : `http://localhost:8000/uploads/${images[0]}`}
+                src={/^https?:\/\//i.test(images[0]) ? images[0] : `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/uploads/${images[0]}`}
                 alt={order.p_name}
                 className="w-full h-full object-cover"
               />

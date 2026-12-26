@@ -9,14 +9,14 @@ export const UserContextProvider = ({children}) =>{
   const login = async (inputs) => {
     try {
       const res = await axios.post(
-        "http://localhost:8000/api/auth/login",
+        `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/auth/login`,
         inputs,
         { withCredentials: true }
       );
 
         // refresh full user details from /me (login response may be minimal)
         try {
-          const me = await axios.get("http://localhost:8000/api/auth/me", { withCredentials: true });
+          const me = await axios.get(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/auth/me`, { withCredentials: true });
           if (me.data?.user) setUser(me.data.user);
         } catch {
           // fallback to login response
@@ -36,7 +36,7 @@ export const UserContextProvider = ({children}) =>{
   const logout = async () => {
     try {
       await axios.post(
-        "http://localhost:8000/api/auth/logout",
+        `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/auth/logout`,
         {},
         { withCredentials: true }
       );
@@ -55,7 +55,7 @@ export const UserContextProvider = ({children}) =>{
   useEffect(() => {
     const verifyUser = async () => {
       try {
-        const res = await axios.get("http://localhost:8000/api/auth/me", { withCredentials: true });
+        const res = await axios.get(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/auth/me`, { withCredentials: true });
         if (res.data?.user) {
           setUser(res.data.user);
         } else {
@@ -104,14 +104,14 @@ export const UserContextProvider = ({children}) =>{
       const formData = new FormData();
       formData.append("profile_photo", file);
 
-      const res = await axios.post("http://localhost:8000/api/profile/upload", formData, {
+      const res = await axios.post(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/profile/upload`, formData, {
         headers: { "Content-Type": "multipart/form-data" },
         withCredentials: true,
       });
 
       // refresh user after successful upload
       try {
-        const me = await axios.get("http://localhost:8000/api/auth/me", { withCredentials: true });
+        const me = await axios.get(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/auth/me`, { withCredentials: true });
         if (me.data?.user) setUser(me.data.user);
       } catch {
         // If /me fails, try to update profile_photo locally

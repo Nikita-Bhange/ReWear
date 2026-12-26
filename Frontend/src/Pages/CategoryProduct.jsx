@@ -39,8 +39,8 @@ const CategoryProduct = () => {
       setLoading(true);
       try {
         const url = categoryName 
-          ? `http://localhost:8000/api/product/getProducts/${encodeURIComponent(categoryName)}`
-          : `http://localhost:8000/api/product/all`; 
+          ? `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/product/getProducts/${encodeURIComponent(categoryName)}`
+          : `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/product/all`; 
         const token = localStorage.getItem("token");
         const response = await axios.get(url, {
           withCredentials: true,
@@ -94,7 +94,7 @@ const CategoryProduct = () => {
   try {
     const token = localStorage.getItem("token");
     const response = await axios.post(
-      "http://localhost:8000/api/product/ai-search",
+      `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/product/ai-search`,
       {
         query: search,
         category: categoryName || null,

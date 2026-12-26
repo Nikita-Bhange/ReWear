@@ -35,7 +35,7 @@ const onSubmit = async (formData) => {
   setServerError("");
   try {
     setIsLoading(true);
-    await axios.post("http://localhost:8000/api/auth/register", {
+    await axios.post(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/auth/register`, {
       username: formData.username,
       email: formData.email,
       password: formData.password,

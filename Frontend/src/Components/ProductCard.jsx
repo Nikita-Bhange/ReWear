@@ -18,7 +18,7 @@ const ProductCard = ({ items }) => {
     e.stopPropagation();
     try {
       const response = await axios.post(
-        `http://localhost:8000/api/cart/add/${p_id}`,
+        `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/cart/add/${p_id}`,
         {},
         {
           headers: (() => {

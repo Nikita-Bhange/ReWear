@@ -88,7 +88,7 @@ const Payment = () => {
     const fetchProductDetails = async () => {
       try {
         const response = await axios.get(
-          `http://localhost:8000/api/product/${productId}`
+          `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/product/${productId}`
         );
         if (response.data.product && response.data.product.length > 0) {
           setProduct(response.data.product[0]);
@@ -101,7 +101,7 @@ const Payment = () => {
     const fetchSellerDetails = async () => {
       try {
         const response = await axios.get(
-          `http://localhost:8000/api/profile/address/${sellerId}`,
+          `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/profile/address/${sellerId}`,
           getAuthConfig()
         );
         void response.data.address;
@@ -113,7 +113,7 @@ const Payment = () => {
     const fetchUserAddress = async () => {
       try {
         const response = await axios.get(
-          `http://localhost:8000/api/profile/address/${user?.id}`,
+          `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/profile/address/${user?.id}`,
           getAuthConfig()
         );
         if (response.data.address) {
@@ -136,7 +136,7 @@ const Payment = () => {
   // ─── Invoice Helper ──────────────────────────────────────────────────────────
   const generateInvoice = async (orderId) => {
     await axios.post(
-      "http://localhost:8000/api/order/invoice",
+      `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/order/invoice`,
       {
         order_id: orderId,
         buyer_name: user?.username,
@@ -166,7 +166,7 @@ const Payment = () => {
     try {
       // Step 1: Create your app's order in DB
       const orderResponse = await axios.post(
-        `http://localhost:8000/api/order/${productId}`,
+        `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/order/${productId}`,
         {
           seller_id: sellerId,
           payment_method: paymentMethod,
@@ -181,7 +181,7 @@ const Payment = () => {
       if (paymentMethod === "cod") {
         // Save pending payment record
         await axios.post(
-          "http://localhost:8000/api/payment/create-order",
+          `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/payment/create-order`,
           {
             amount: product.price,
             order_id: orderId,
@@ -208,7 +208,7 @@ const Payment = () => {
 
       // Step 3: Ask backend to create a Razorpay order
       const razorpayOrderRes = await axios.post(
-        "http://localhost:8000/api/payment/create-order",
+        `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/payment/create-order`,
         {
           amount: product.price,
           order_id: orderId,
@@ -240,7 +240,7 @@ const Payment = () => {
           try {
             // Verify the payment signature on backend
             const verifyRes = await axios.post(
-              "http://localhost:8000/api/payment/verify",
+              `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/payment/verify`,
               {
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
@@ -280,7 +280,7 @@ const Payment = () => {
         console.error("Payment failed:", response.error);
         try {
           await axios.post(
-            "http://localhost:8000/api/payment/verify",
+            `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/payment/verify`,
             { order_id: orderId, failed: true },
             getAuthConfig()
           );
@@ -347,7 +347,7 @@ const Payment = () => {
                 <div className="flex gap-6">
                   {images.length > 0 && (
                     <img
-                      src={/^https?:\/\//i.test(images[0]) ? images[0] : `http://localhost:8000/uploads/${images[0]}`}
+                      src={/^https?:\/\//i.test(images[0]) ? images[0] : `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/uploads/${images[0]}`}
                       alt={product.p_name}
                       className="w-32 h-32 object-cover rounded-lg"
                     />

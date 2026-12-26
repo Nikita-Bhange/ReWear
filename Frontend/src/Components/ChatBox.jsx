@@ -4,7 +4,7 @@ import axios from "axios";
 import { io } from "socket.io-client";
 import "../styles/client.css";
 
-const SOCKET_URL = "http://localhost:8000";
+const SOCKET_URL = `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}`;
 
 const ChatBox = ({ onClose, otherUsername, productName, chatId, currentUserId }) => {
 console.log("CHAT PROPS:", {

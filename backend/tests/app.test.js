@@ -11,3 +11,4 @@ test("GET / should return server alive message", async () => {
   assert.equal(response.status, 200);
   assert.equal(response.text, "Server is alive!");
 });
+//This test sends a GET request to your Express application and checks the response.

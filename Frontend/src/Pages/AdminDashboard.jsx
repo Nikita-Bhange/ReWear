@@ -67,11 +67,11 @@ const AdminDashboard = () => {
     setLoading(true);
     try {
       const results = await Promise.allSettled([
-        axios.get("http://localhost:8000/api/admin/stats", { withCredentials: true }),
-        axios.get("http://localhost:8000/api/admin/users", { withCredentials: true }),
-        axios.get("http://localhost:8000/api/admin/products", { withCredentials: true }),
-        axios.get("http://localhost:8000/api/admin/orders", { withCredentials: true }),
-        axios.get("http://localhost:8000/api/category/admin/all", { withCredentials: true }),
+        axios.get(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/admin/stats`, { withCredentials: true }),
+        axios.get(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/admin/users`, { withCredentials: true }),
+        axios.get(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/admin/products`, { withCredentials: true }),
+        axios.get(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/admin/orders`, { withCredentials: true }),
+        axios.get(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/category/admin/all`, { withCredentials: true }),
       ]);
 
       const [statsRes, usersRes, productsRes, ordersRes, categoriesRes] = results;
@@ -102,9 +102,9 @@ const AdminDashboard = () => {
 
     try {
       if (categoryForm.id) {
-        await axios.put(`http://localhost:8000/api/category/${categoryForm.id}`, formData, { withCredentials: true });
+        await axios.put(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/category/${categoryForm.id}`, formData, { withCredentials: true });
       } else {
-        await axios.post("http://localhost:8000/api/category", formData, { withCredentials: true });
+        await axios.post(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/category`, formData, { withCredentials: true });
       }
       setCategoryForm({ id: null, name: "", description: "", status: "active", image: null });
       await fetchDashboardData();
@@ -116,7 +116,7 @@ const AdminDashboard = () => {
   const toggleCategory = async (category) => {
     try {
       await axios.patch(
-        `http://localhost:8000/api/category/${category.id}/status`,
+        `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/category/${category.id}/status`,
         { status: category.status === "active" ? "inactive" : "active" },
         { withCredentials: true }
       );
@@ -129,7 +129,7 @@ const AdminDashboard = () => {
   const deleteCategory = async (category) => {
     if (!window.confirm(`Delete category "${category.name}"?`)) return;
     try {
-      await axios.delete(`http://localhost:8000/api/category/${category.id}`, { withCredentials: true });
+      await axios.delete(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/category/${category.id}`, { withCredentials: true });
       await fetchDashboardData();
     } catch (error) {
       alert(error.response?.data?.error || "Could not delete category");

@@ -11,7 +11,7 @@ const Categories = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    axios.get("http://localhost:8000/api/category")
+    axios.get(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/category`)
       .then((response) => setCategories(Array.isArray(response.data) ? response.data : []))
       .catch((error) => console.error("Could not load categories:", error))
       .finally(() => setLoading(false));

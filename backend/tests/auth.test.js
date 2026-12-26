@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import request from "supertest";
 import app from "../app.js";
 import jwt from "jsonwebtoken";
+
+
 test("Register should reject missing fields", async () => {
   const response = await request(app)
     .post("/api/auth/register")

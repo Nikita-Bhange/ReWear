@@ -18,7 +18,7 @@ const ForgotPassword = ({ onClose, onOtpSent }) => {
       setError("");
 
       await axios.post(
-        "http://localhost:8000/api/auth/forgotPassword",
+        `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/auth/forgotPassword`,
         {
           email,
         }

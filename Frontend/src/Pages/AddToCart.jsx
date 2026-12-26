@@ -29,7 +29,7 @@ const authHeaders = useMemo(
     }
     try {
       setLoading(true);
-      const response = await axios.get(`http://localhost:8000/api/cart/${user.id}`, {
+      const response = await axios.get(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/cart/${user.id}`, {
         headers: authHeaders,
         withCredentials: true,
       });
@@ -49,7 +49,7 @@ const authHeaders = useMemo(
 
   const handleDeleteItem = async (cartId) => {
     try {
-      const response = await axios.delete(`http://localhost:8000/api/cart/${cartId}`, {
+      const response = await axios.delete(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/cart/${cartId}`, {
         headers: authHeaders,
         withCredentials: true,
       });
@@ -74,7 +74,7 @@ const authHeaders = useMemo(
     setCartItems(updatedItems);
 
     try {
-      await axios.put(`http://localhost:8000/api/cart/${cartId}`, 
+      await axios.put(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/cart/${cartId}`, 
         { quantity: newQuantity },
         {
           headers: authHeaders,
@@ -120,7 +120,7 @@ const authHeaders = useMemo(
         return fallbackImage;
       }
       if (Array.isArray(images) && images.length > 0) {
-        return /^https?:\/\//i.test(images[0]) ? images[0] : `http://localhost:8000/uploads/${images[0]}`;
+        return /^https?:\/\//i.test(images[0]) ? images[0] : `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/uploads/${images[0]}`;
       }
       return fallbackImage;
     } catch {

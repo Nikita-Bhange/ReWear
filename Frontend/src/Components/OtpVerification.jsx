@@ -56,7 +56,7 @@ const [confirmPassword, setConfirmPassword] = useState("");
     if (otp.length < 6) { setError("Please enter all 6 digits"); return; }
     setError("");
     try {
-       const api = type === "forgot" ? "http://localhost:8000/api/auth/verifyForgotOtp": "http://localhost:8000/api/auth/verifyOtp";
+       const api = type === "forgot" ? `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/auth/verifyForgotOtp`: `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/auth/verifyOtp`;
       await axios.post(api, { email, otp });
       
        if (type === "register") {
@@ -78,7 +78,7 @@ const [confirmPassword, setConfirmPassword] = useState("");
 
   const handleResend = async () => {
     try {
-      await axios.post("http://localhost:8000/api/auth/resendOtp", { email });
+      await axios.post(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/auth/resendOtp`, { email });
       setTimer(180);
       setCanResend(false);
       setOtpDigits(["", "", "", "", "", ""]);
@@ -101,7 +101,7 @@ const [confirmPassword, setConfirmPassword] = useState("");
     try {
 
         await axios.post(
-        "http://localhost:8000/api/auth/resetPassword",
+        `${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/auth/resetPassword`,
         {
             email,
             password: newPassword,

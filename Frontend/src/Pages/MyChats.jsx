@@ -24,7 +24,7 @@ const MyChats = () => {
 
   useEffect(() => {
     const token = localStorage.getItem("token");
-    axios.get("http://localhost:8000/api/chat/my-chats", {
+    axios.get(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/chat/my-chats`, {
       withCredentials: true,
       headers: token && token !== "undefined" ? { Authorization: `Bearer ${token}` } : {},
     })
@@ -40,7 +40,7 @@ const MyChats = () => {
     setDeletingChatId(chat.chatId);
     try {
       const token = localStorage.getItem("token");
-      await axios.delete(`http://localhost:8000/api/chat/${chat.chatId}`, {
+      await axios.delete(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/chat/${chat.chatId}`, {
         withCredentials: true,
         headers: token && token !== "undefined" ? { Authorization: `Bearer ${token}` } : {},
       });
