@@ -36,9 +36,7 @@ const getTransporter = () => {
   if (!transporter) {
     const host = getSmtpSetting("SMTP_HOST", "smtp.gmail.com");
     const port = Number(getSmtpSetting("SMTP_PORT", "587"));
-    const secure = portOverride === 465
-      ? true
-      : getSmtpSetting("SMTP_SECURE", port === 465 ? "true" : "false") === "true";
+    const secure = getSmtpSetting("SMTP_SECURE", port === 465 ? "true" : "false") === "true";
     transporter = createTransporter(host, port, secure);
   }
 
@@ -60,7 +58,9 @@ export const verifySmtp = async (portOverride) => {
   const port = portOverride === 587 || portOverride === 465
     ? portOverride
     : configuredPort;
-  const secure = getSmtpSetting("SMTP_SECURE", port === 465 ? "true" : "false") === "true";
+  const secure = port === 465
+    ? true
+    : getSmtpSetting("SMTP_SECURE", "false") === "true";
   const smtp = createTransporter(host, port, secure);
 
   let timeout;
