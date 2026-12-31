@@ -184,6 +184,8 @@ export const sendOtp = async (req, res) => {
       code: "OTP_EMAIL_FAILED",
       stage: "EMAIL_API",
       error: details.code || details.message,
+      responseStatus: details.responseCode,
+      details: details.response,
     });
   }
 };
@@ -248,6 +250,8 @@ export const register = async (req, res) => {
         code: "OTP_EMAIL_FAILED",
         stage: "EMAIL_API",
         error: details.code || details.message,
+        responseStatus: details.responseCode,
+        details: details.response,
         email,
       });
     }
@@ -344,6 +348,8 @@ export const forgotPassword = async (req, res) => {
       code: "OTP_EMAIL_FAILED",
       stage: "EMAIL_API",
       error: details.code || details.message,
+      responseStatus: details.responseCode,
+      details: details.response,
     });
   }
 }

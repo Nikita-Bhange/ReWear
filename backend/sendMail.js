@@ -56,6 +56,17 @@ export const sendMail = async (email, subject, otp, type = "register") => {
       </div>
     </div>
   `;
+  const requestBody = {
+    from,
+    to: [email],
+    subject,
+    text,
+    html,
+  };
+  const redactSensitive = (value) =>
+    String(value)
+      .replaceAll(normalizedOtp, "[REDACTED_OTP]")
+      .replaceAll(apiKey, "[REDACTED_API_KEY]");
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25000);
@@ -67,22 +78,32 @@ export const sendMail = async (email, subject, otp, type = "register") => {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        from,
-        to: [email],
-        subject,
-        text,
-        html,
-      }),
+      body: JSON.stringify(requestBody),
       signal: controller.signal,
     });
 
-    const payload = await response.json().catch(() => ({}));
+    const responseBody = await response.text();
+    let payload;
+    try {
+      payload = responseBody ? JSON.parse(responseBody) : {};
+    } catch {
+      payload = {};
+    }
     if (!response.ok) {
+      console.error("Resend email request rejected", {
+        status: response.status,
+        responseBody: redactSensitive(responseBody),
+        request: {
+          from: redactSensitive(from),
+          to: [redactSensitive(email)],
+          subject: redactSensitive(subject),
+          html: redactSensitive(html),
+        },
+      });
       const error = new Error(payload.message || "Email API rejected the request");
       error.code = payload.name || `RESEND_HTTP_${response.status}`;
       error.responseCode = response.status;
-      error.response = payload;
+      error.response = redactSensitive(responseBody);
       throw error;
     }
 
