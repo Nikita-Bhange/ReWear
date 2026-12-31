@@ -15,24 +15,26 @@ const getSmtpPassword = () =>
 
 let transporter;
 
+const createTransporter = (host, port, secure) =>
+  nodemailer.createTransport({
+    host,
+    port,
+    secure,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 20000,
+    auth: {
+      user: getSmtpUser(),
+      pass: getSmtpPassword().replace(/\s+/g, ""),
+    },
+  });
+
 const getTransporter = () => {
   if (!transporter) {
     const host = getSmtpSetting("SMTP_HOST", "smtp.gmail.com");
     const port = Number(getSmtpSetting("SMTP_PORT", "587"));
     const secure = getSmtpSetting("SMTP_SECURE", port === 465 ? "true" : "false") === "true";
-
-    transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure,
-      connectionTimeout: 10000,
-      greetingTimeout: 10000,
-      socketTimeout: 20000,
-      auth: {
-        user: getSmtpUser(),
-        pass: getSmtpPassword().replace(/\s+/g, ""),
-      },
-    });
+    transporter = createTransporter(host, port, secure);
   }
 
   return transporter;
@@ -57,14 +59,6 @@ export const sendMail = async (email, subject, otp, type = "register") => {
   }
 
   const smtpTransporter = getTransporter();
-  let timeout;
-  const timeoutPromise = new Promise((_, reject) => {
-    timeout = setTimeout(() => {
-      const error = new Error("SMTP delivery timed out");
-      error.code = "SMTP_TIMEOUT";
-      reject(error);
-    }, 25000);
-  });
 
   let heading = "ReWear Verification";
   let subHeading = "Verify Your Email";
@@ -78,14 +72,12 @@ export const sendMail = async (email, subject, otp, type = "register") => {
       "We received a request to reset your ReWear account password. Use the OTP below to continue.";
   }
 
-  try {
-    const info = await Promise.race([
-      smtpTransporter.sendMail({
-        from: getSmtpSetting("SMTP_FROM", `"ReWear Security" <${smtpUser}>`),
-        to: email,
-        subject,
-        text: `Your OTP is ${normalizedOtp}. This OTP is valid for 10 minutes.`,
-        html: `
+  const mailOptions = {
+    from: getSmtpSetting("SMTP_FROM", `"ReWear Security" <${smtpUser}>`),
+    to: email,
+    subject,
+    text: `Your OTP is ${normalizedOtp}. This OTP is valid for 10 minutes.`,
+    html: `
         <div style="font-family:Arial,sans-serif;padding:25px;background:#f4f4f4;">
           <div style="max-width:600px;margin:auto;background:white;padding:30px;border-radius:10px;">
             <h2 style="color:#16a34a;">${heading}</h2>
@@ -104,10 +96,48 @@ export const sendMail = async (email, subject, otp, type = "register") => {
           </div>
         </div>
       `,
-      }),
-      timeoutPromise,
-    ]);
-    clearTimeout(timeout);
+  };
+
+  const sendOnce = async (smtp) => {
+    let deliveryTimeout;
+    const deliveryTimeoutPromise = new Promise((_, reject) => {
+      deliveryTimeout = setTimeout(() => {
+        const error = new Error("SMTP delivery timed out");
+        error.code = "SMTP_TIMEOUT";
+        reject(error);
+      }, 25000);
+    });
+
+    try {
+      return await Promise.race([
+        smtp.sendMail(mailOptions),
+        deliveryTimeoutPromise,
+      ]);
+    } finally {
+      clearTimeout(deliveryTimeout);
+    }
+  };
+
+  try {
+    let info;
+    try {
+      info = await sendOnce(smtpTransporter);
+    } catch (error) {
+      const shouldTrySsl =
+        Number(getSmtpSetting("SMTP_PORT", "587")) === 587 &&
+        ["ESOCKET", "ETIMEDOUT", "ECONNECTION"].includes(error.code);
+      if (!shouldTrySsl) throw error;
+
+      console.warn("SMTP 587 connection failed; retrying with Gmail SMTP 465", {
+        code: error.code,
+      });
+      transporter = createTransporter(
+        getSmtpSetting("SMTP_HOST", "smtp.gmail.com"),
+        465,
+        true
+      );
+      info = await sendOnce(transporter);
+    }
 
     console.log("OTP email accepted by SMTP", {
       recipient: email,
@@ -116,7 +146,6 @@ export const sendMail = async (email, subject, otp, type = "register") => {
     });
     return info;
   } catch (error) {
-    clearTimeout(timeout);
     console.error("Failed to deliver OTP email", {
       recipient: email,
       code: error.code,
