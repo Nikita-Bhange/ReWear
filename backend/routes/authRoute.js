@@ -13,6 +13,26 @@ import { protect, adminOnly } from "../middleware/authmiddleware.js";
 import { db } from "../connect.js";
 const router = express.Router();
 
+router.get("/email-status", (req, res) => {
+  const smtpUser = process.env.SMTP_USER?.trim() || process.env.EMAIL_USER?.trim();
+  const smtpPass =
+    process.env.SMTP_PASS?.trim() ||
+    process.env.EMAIL_PASSWORD?.trim() ||
+    process.env.EMAIL_PASS?.trim();
+  const smtpPort = Number(process.env.SMTP_PORT || 587);
+
+  res.json({
+    smtpConfigured: Boolean(smtpUser && smtpPass),
+    smtpUserConfigured: Boolean(smtpUser),
+    smtpPasswordConfigured: Boolean(smtpPass),
+    smtpHost: process.env.SMTP_HOST?.trim() || "smtp.gmail.com",
+    smtpPort,
+    smtpSecure: process.env.SMTP_SECURE
+      ? process.env.SMTP_SECURE === "true"
+      : smtpPort === 465,
+  });
+});
+
 router.post("/register", register);
 router.post("/login", login);
 router.post("/logout", logout);

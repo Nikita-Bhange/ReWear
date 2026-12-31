@@ -30,11 +30,20 @@ const ForgotPassword = ({ onClose, onOtpSent }) => {
       onOtpSent(email);
 
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        err.response?.data ||
-        "Failed to send OTP."
-      );
+      const response = err.response?.data;
+      if (response?.code === "OTP_EMAIL_FAILED") {
+        setError(
+          response.error
+            ? `${response.message} SMTP error: ${response.error}`
+            : response.message
+        );
+      } else {
+        setError(
+          response?.message ||
+          (typeof response === "string" ? response : "") ||
+          "Failed to send OTP."
+        );
+      }
     } finally {
       setLoading(false);
     }

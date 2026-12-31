@@ -6,6 +6,13 @@ dotenv.config();
 const getSmtpSetting = (name, fallback) =>
   process.env[name]?.trim() || fallback;
 
+const getSmtpUser = () =>
+  getSmtpSetting("SMTP_USER", getSmtpSetting("EMAIL_USER", ""));
+
+const getSmtpPassword = () =>
+  getSmtpSetting("SMTP_PASS", getSmtpSetting("EMAIL_PASSWORD",
+    getSmtpSetting("EMAIL_PASS", "")));
+
 let transporter;
 
 const getTransporter = () => {
@@ -22,8 +29,8 @@ const getTransporter = () => {
       greetingTimeout: 10000,
       socketTimeout: 20000,
       auth: {
-        user: getSmtpSetting("SMTP_USER", ""),
-        pass: getSmtpSetting("SMTP_PASS", "").replace(/\s+/g, ""),
+        user: getSmtpUser(),
+        pass: getSmtpPassword().replace(/\s+/g, ""),
       },
     });
   }
@@ -32,8 +39,8 @@ const getTransporter = () => {
 };
 
 export const sendMail = async (email, subject, otp, type = "register") => {
-  const smtpUser = getSmtpSetting("SMTP_USER", "");
-  const smtpPass = getSmtpSetting("SMTP_PASS", "");
+  const smtpUser = getSmtpUser();
+  const smtpPass = getSmtpPassword();
 
   if (!smtpUser || !smtpPass) {
     const error = new Error("SMTP credentials are missing");
@@ -50,17 +57,14 @@ export const sendMail = async (email, subject, otp, type = "register") => {
   }
 
   const smtpTransporter = getTransporter();
-
-  try {
-    await smtpTransporter.verify();
-  } catch (error) {
-    console.error("SMTP verification failed", {
-      code: error.code,
-      response: error.response,
-      message: error.message,
-    });
-    throw error;
-  }
+  let timeout;
+  const timeoutPromise = new Promise((_, reject) => {
+    timeout = setTimeout(() => {
+      const error = new Error("SMTP delivery timed out");
+      error.code = "SMTP_TIMEOUT";
+      reject(error);
+    }, 25000);
+  });
 
   let heading = "ReWear Verification";
   let subHeading = "Verify Your Email";
@@ -75,12 +79,13 @@ export const sendMail = async (email, subject, otp, type = "register") => {
   }
 
   try {
-    const info = await smtpTransporter.sendMail({
-      from: getSmtpSetting("SMTP_FROM", `"ReWear Security" <${smtpUser}>`),
-      to: email,
-      subject,
-      text: `Your OTP is ${normalizedOtp}. This OTP is valid for 10 minutes.`,
-      html: `
+    const info = await Promise.race([
+      smtpTransporter.sendMail({
+        from: getSmtpSetting("SMTP_FROM", `"ReWear Security" <${smtpUser}>`),
+        to: email,
+        subject,
+        text: `Your OTP is ${normalizedOtp}. This OTP is valid for 10 minutes.`,
+        html: `
         <div style="font-family:Arial,sans-serif;padding:25px;background:#f4f4f4;">
           <div style="max-width:600px;margin:auto;background:white;padding:30px;border-radius:10px;">
             <h2 style="color:#16a34a;">${heading}</h2>
@@ -99,7 +104,10 @@ export const sendMail = async (email, subject, otp, type = "register") => {
           </div>
         </div>
       `,
-    });
+      }),
+      timeoutPromise,
+    ]);
+    clearTimeout(timeout);
 
     console.log("OTP email accepted by SMTP", {
       recipient: email,
@@ -108,6 +116,7 @@ export const sendMail = async (email, subject, otp, type = "register") => {
     });
     return info;
   } catch (error) {
+    clearTimeout(timeout);
     console.error("Failed to deliver OTP email", {
       recipient: email,
       code: error.code,

@@ -85,7 +85,14 @@ const [confirmPassword, setConfirmPassword] = useState("");
       setError("");
       document.getElementById("otp-0")?.focus();
     } catch (err) {
-      setError(err.response?.data || "Failed to resend OTP");
+      const response = err.response?.data;
+      setError(
+        response?.code === "OTP_EMAIL_FAILED"
+          ? `${response.message}${response.error ? ` SMTP error: ${response.error}` : ""}`
+          : response?.message ||
+            (typeof response === "string" ? response : "") ||
+            "Failed to resend OTP"
+      );
     }
   };
 
