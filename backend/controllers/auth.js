@@ -176,13 +176,13 @@ export const sendOtp = async (req, res) => {
     const details = smtpErrorDetails(err);
     console.error("Resend OTP SMTP failure", {
       email,
-      stage: "SMTP_SEND",
+      stage: "EMAIL_API",
       ...details,
     });
     return res.status(503).json({
       message: "OTP could not be sent. Please try again.",
       code: "OTP_EMAIL_FAILED",
-      stage: "SMTP_SEND",
+      stage: "EMAIL_API",
       error: details.code || details.message,
     });
   }
@@ -240,13 +240,13 @@ export const register = async (req, res) => {
       const details = smtpErrorDetails(emailError);
       console.error("Registration OTP email error", {
         email,
-        stage: "SMTP_SEND",
+        stage: "EMAIL_API",
         ...details,
       });
       return res.status(503).json({
         message: "Account created but OTP email could not be sent. Please use resend OTP.",
         code: "OTP_EMAIL_FAILED",
-        stage: "SMTP_SEND",
+        stage: "EMAIL_API",
         error: details.code || details.message,
         email,
       });
@@ -336,13 +336,13 @@ export const forgotPassword = async (req, res) => {
     const details = smtpErrorDetails(err);
     console.error("Forgot-password SMTP failure", {
       email,
-      stage: "SMTP_SEND",
+      stage: "EMAIL_API",
       ...details,
     });
     return res.status(503).json({
       message: "OTP could not be sent. Please try again.",
       code: "OTP_EMAIL_FAILED",
-      stage: "SMTP_SEND",
+      stage: "EMAIL_API",
       error: details.code || details.message,
     });
   }

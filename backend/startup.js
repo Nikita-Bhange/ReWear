@@ -39,17 +39,10 @@ const initializeDatabaseConnection = async () => {
 
 const start = async () => {
   try {
-    const smtpHost = process.env.SMTP_HOST || "smtp.gmail.com";
-    const smtpPort = Number(process.env.SMTP_PORT || 587);
-    console.log("SMTP configuration", {
-      configured: Boolean(process.env.SMTP_USER && (process.env.SMTP_PASS || process.env.EMAIL_PASSWORD || process.env.EMAIL_PASS)),
-      resendConfigured: Boolean(process.env.RESEND_API_KEY),
-      host: smtpHost,
-      port: smtpPort,
-      secure: process.env.SMTP_SECURE
-        ? process.env.SMTP_SECURE === "true"
-        : smtpPort === 465,
-      fromConfigured: Boolean(process.env.SMTP_FROM),
+    console.log("Email API configuration", {
+      configured: Boolean(process.env.RESEND_API_KEY),
+      provider: "resend",
+      fromConfigured: Boolean(process.env.RESEND_FROM || process.env.EMAIL_FROM),
     });
     await initializeDatabaseConnection();
     await Promise.all([ensureChatSchema(), ensurePaymentSchema(), ensureInvoiceSchema(), ensureUserSchema()]);
