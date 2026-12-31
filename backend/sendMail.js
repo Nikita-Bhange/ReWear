@@ -43,6 +43,37 @@ const getTransporter = () => {
   return transporter;
 };
 
+export const verifySmtp = async () => {
+  const smtpUser = getSmtpUser();
+  const smtpPass = getSmtpPassword();
+
+  if (!smtpUser || !smtpPass) {
+    const error = new Error("SMTP credentials are missing");
+    error.code = "SMTP_CONFIG_MISSING";
+    throw error;
+  }
+
+  const host = getSmtpSetting("SMTP_HOST", "smtp.gmail.com");
+  const port = Number(getSmtpSetting("SMTP_PORT", "587"));
+  const secure = getSmtpSetting("SMTP_SECURE", port === 465 ? "true" : "false") === "true";
+  const smtp = createTransporter(host, port, secure);
+
+  let timeout;
+  const timeoutPromise = new Promise((_, reject) => {
+    timeout = setTimeout(() => {
+      const error = new Error("SMTP verify timed out");
+      error.code = "SMTP_VERIFY_TIMEOUT";
+      reject(error);
+    }, 25000);
+  });
+
+  try {
+    await Promise.race([smtp.verify(), timeoutPromise]);
+  } finally {
+    clearTimeout(timeout);
+  }
+};
+
 export const sendMail = async (email, subject, otp, type = "register") => {
   const smtpUser = getSmtpUser();
   const smtpPass = getSmtpPassword();

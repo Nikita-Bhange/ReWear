@@ -1,4 +1,5 @@
 import express from "express";
+import { verifySmtp } from "../sendMail.js";
 import {
   register,
   login,
@@ -31,6 +32,46 @@ router.get("/email-status", (req, res) => {
       ? process.env.SMTP_SECURE === "true"
       : smtpPort === 465,
   });
+});
+
+router.get("/smtp-verify", async (req, res) => {
+  try {
+    await verifySmtp();
+    return res.json({
+      smtpVerified: true,
+      stage: "AUTHENTICATION",
+    });
+  } catch (error) {
+    console.error("SMTP verify failed", {
+      stage: error?.code?.startsWith("SMTP_VERIFY")
+        ? "CONNECTION"
+        : error?.command === "CONN"
+          ? "CONNECTION"
+          : error?.code === "EAUTH"
+            ? "AUTHENTICATION"
+            : "CONNECTION",
+      code: error?.code,
+      command: error?.command,
+      responseCode: error?.responseCode,
+      response: error?.response,
+      message: error?.message,
+    });
+
+    return res.status(503).json({
+      smtpVerified: false,
+      stage: error?.code?.startsWith("SMTP_VERIFY")
+        ? "CONNECTION"
+        : error?.command === "CONN"
+          ? "CONNECTION"
+          : error?.code === "EAUTH"
+            ? "AUTHENTICATION"
+            : "CONNECTION",
+      code: error?.code,
+      command: error?.command,
+      responseCode: error?.responseCode,
+      response: error?.response,
+    });
+  }
 });
 
 router.post("/register", register);
