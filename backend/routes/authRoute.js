@@ -24,6 +24,7 @@ router.get("/email-status", (req, res) => {
 
   res.json({
     smtpConfigured: Boolean(smtpUser && smtpPass),
+    resendConfigured: Boolean(process.env.RESEND_API_KEY?.trim()),
     smtpUserConfigured: Boolean(smtpUser),
     smtpPasswordConfigured: Boolean(smtpPass),
     smtpHost: process.env.SMTP_HOST?.trim() || "smtp.gmail.com",

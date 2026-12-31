@@ -5,6 +5,60 @@ import dns from "node:dns";
 dotenv.config();
 dns.setDefaultResultOrder("ipv4first");
 
+const sendWithResend = async ({ smtpUser, email, subject, text, html }) => {
+  const apiKey = getSmtpSetting("RESEND_API_KEY", "");
+  if (!apiKey) return null;
+
+  const from = getSmtpSetting(
+    "RESEND_FROM",
+    getSmtpSetting("SMTP_FROM", `ReWear Security <${smtpUser}>`)
+  );
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 25000);
+
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [email],
+        subject,
+        text,
+        html,
+      }),
+      signal: controller.signal,
+    });
+
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(payload.message || "Resend API rejected the email");
+      error.code = payload.name || `RESEND_HTTP_${response.status}`;
+      error.responseCode = response.status;
+      error.response = payload;
+      throw error;
+    }
+
+    return {
+      messageId: payload.id,
+      accepted: [email],
+      rejected: [],
+      provider: "resend",
+    };
+  } catch (error) {
+    if (error.name === "AbortError") {
+      error.code = "SMTP_TIMEOUT";
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+};
+
 const getSmtpSetting = (name, fallback) =>
   process.env[name]?.trim() || fallback;
 
@@ -82,8 +136,9 @@ export const verifySmtp = async (portOverride) => {
 export const sendMail = async (email, subject, otp, type = "register") => {
   const smtpUser = getSmtpUser();
   const smtpPass = getSmtpPassword();
+  const resendApiKey = getSmtpSetting("RESEND_API_KEY", "");
 
-  if (!smtpUser || !smtpPass) {
+  if (!resendApiKey && (!smtpUser || !smtpPass)) {
     const error = new Error("SMTP credentials are missing");
     error.code = "SMTP_CONFIG_MISSING";
     throw error;
@@ -96,8 +151,6 @@ export const sendMail = async (email, subject, otp, type = "register") => {
   if (!/^\d{6}$/.test(normalizedOtp)) {
     throw new Error("A 6-digit OTP is required");
   }
-
-  const smtpTransporter = getTransporter();
 
   let heading = "ReWear Verification";
   let subHeading = "Verify Your Email";
@@ -158,6 +211,24 @@ export const sendMail = async (email, subject, otp, type = "register") => {
   };
 
   try {
+    if (resendApiKey) {
+      const info = await sendWithResend({
+        smtpUser,
+        email,
+        subject,
+        text: `Your OTP is ${normalizedOtp}. This OTP is valid for 10 minutes.`,
+        html: mailOptions.html,
+      });
+
+      console.log("OTP email accepted by email API", {
+        recipient: email,
+        provider: "resend",
+        messageId: info.messageId,
+      });
+      return info;
+    }
+
+    const smtpTransporter = getTransporter();
     let info;
     try {
       info = await sendOnce(smtpTransporter);

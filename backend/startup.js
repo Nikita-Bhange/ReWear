@@ -43,6 +43,7 @@ const start = async () => {
     const smtpPort = Number(process.env.SMTP_PORT || 587);
     console.log("SMTP configuration", {
       configured: Boolean(process.env.SMTP_USER && (process.env.SMTP_PASS || process.env.EMAIL_PASSWORD || process.env.EMAIL_PASS)),
+      resendConfigured: Boolean(process.env.RESEND_API_KEY),
       host: smtpHost,
       port: smtpPort,
       secure: process.env.SMTP_SECURE
