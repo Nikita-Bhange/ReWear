@@ -7,7 +7,7 @@ import React from "react";
 export const OtpVerification = ({ email, type, onClose }) =>{
   const navigate = useNavigate();
   const [otpDigits, setOtpDigits] = useState(["", "", "", "", "", ""]);
-  const [timer, setTimer] = useState(180);
+  const [timer, setTimer] = useState(600);
   const [canResend, setCanResend] = useState(false);
   const [error, setError] = useState("");
 
@@ -22,7 +22,7 @@ const [confirmPassword, setConfirmPassword] = useState("");
 
 
   useEffect(() => {
-    setTimer(180);
+    setTimer(600);
     setCanResend(false);
 
     const interval = setInterval(() => {
@@ -78,8 +78,8 @@ const [confirmPassword, setConfirmPassword] = useState("");
 
   const handleResend = async () => {
     try {
-      await axios.post(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/auth/resendOtp`, { email });
-      setTimer(180);
+      await axios.post(`${import.meta.env.VITE_API_URL || "https://rewear-iefk.onrender.com"}/api/auth/resendOtp`, { email, type });
+      setTimer(600);
       setCanResend(false);
       setOtpDigits(["", "", "", "", "", ""]);
       setError("");

@@ -67,7 +67,8 @@ export const login = async (req, res) => {
 
 // ─── VERIFY OTP ──────────────────────────────────────────────────────────────
 export const verifyOtp = (req, res) => {
-  const { email, otp } = req.body;
+  const email = normalizeEmail(req.body?.email);
+  const otp = String(req.body?.otp || "").trim();
 
   if (!email || !otp) {
     return res.status(400).json("Email and OTP are required");
@@ -115,7 +116,8 @@ export const verifyOtp = (req, res) => {
 // ─── RESEND OTP ──────────────────────────────────────────────────────────────
 // auth.js - sendOtp / resendOtp controller
 export const sendOtp = async (req, res) => {
-  const { email } = req.body;
+  const email = normalizeEmail(req.body?.email);
+  const otpType = req.body?.type === "forgot" ? "forgot" : "register";
   if (!email) return res.status(400).json("Email is required");
 
   try {
@@ -124,21 +126,37 @@ export const sendOtp = async (req, res) => {
     );
 
     if (!data.length) return res.status(404).json("User not found");
-    if (data[0].is_verified) return res.status(400).json("User already verified");
+    if (otpType === "register" && data[0].is_verified) {
+      return res.status(400).json("User already verified");
+    }
 
     const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
-    const otpExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
+    const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
     await db.promise().query(
       "UPDATE users SET otp=?, otp_expires_at=? WHERE email=?",
       [generatedOtp, otpExpiresAt, email]
     );
 
-    await sendMail(email, "OTP Verification", `Your new OTP is: ${generatedOtp}`);
+    await sendMail(
+      email,
+      otpType === "forgot" ? "Reset Your ReWear Password" : "OTP Verification",
+      generatedOtp,
+      otpType
+    );
     return res.status(200).json({ message: "OTP resent", email });
 
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    console.error("Resend OTP email error:", {
+      email,
+      code: err.code,
+      response: err.response,
+      message: err.message,
+    });
+    return res.status(502).json({
+      message: "OTP could not be sent. Please try again.",
+      code: "OTP_EMAIL_FAILED",
+    });
   }
 };
 
@@ -169,7 +187,7 @@ export const register = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
-    const otpExpiresAt = new Date(Date.now() + 5 * 60 * 1000);
+    const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
     // FIX: no callback — use the returned result directly
     const [result] = await db.promise().query(
@@ -180,16 +198,17 @@ export const register = async (req, res) => {
 
     // FIX: send email after await, not inside a callback
     try {
-      await sendMail(
-        email,
-        "OTP Verification",
-        `Your OTP is: ${generatedOtp}`
-      );
+      await sendMail(email, "OTP Verification", generatedOtp, "register");
     } catch (emailError) {
-      console.error("Failed to send OTP email:", emailError);
-      // User is created but email failed — still return 201 so frontend can handle it
-      return res.status(201).json({
-        message: "Registered but failed to send OTP. Please use resend OTP.",
+      console.error("Registration OTP email error:", {
+        email,
+        code: emailError.code,
+        response: emailError.response,
+        message: emailError.message,
+      });
+      return res.status(502).json({
+        message: "Account created but OTP email could not be sent. Please use resend OTP.",
+        code: "OTP_EMAIL_FAILED",
         email,
       });
     }
@@ -220,8 +239,7 @@ export const logout = (req, res) => {
 export const forgotPassword = async (req, res) => {
 
     try {
-
-        const { email } = req.body;
+        const email = normalizeEmail(req.body?.email);
 
         if (!email)  return res.status(400).json({ message: "Email is required"  });
 
@@ -243,16 +261,25 @@ export const forgotPassword = async (req, res) => {
 
     }
  catch (err) {
-    console.log(err);
+    console.error("Forgot-password OTP error:", {
+      email: normalizeEmail(req.body?.email),
+      code: err.code,
+      response: err.response,
+      message: err.message,
+    });
 
-        return res.status(500).json({  message: "Internal Server Error",  });
+        return res.status(502).json({
+            message: "OTP could not be sent. Please try again.",
+            code: "OTP_EMAIL_FAILED",
+        });
     }
 
 }
 
 export const verifyForgotOtp = async (req, res) => {
   try {
-    const { email, otp } = req.body;
+    const email = normalizeEmail(req.body?.email);
+    const otp = String(req.body?.otp || "").trim();
 
     if (!email || !otp) {
       return res.status(400).json("Email and OTP are required");
