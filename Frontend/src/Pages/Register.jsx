@@ -1,11 +1,10 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import axios from "axios";
 import * as z from "zod";
 import AuthLayout from "../Components/AuthLayout";
-import {OtpVerification} from "../Components/OtpVerification";
 
 const registerSchema = z.object({
   username: z.string().min(2, "Name must be at least 2 characters"),
@@ -22,15 +21,13 @@ const registerSchema = z.object({
 });
 
 function Register() {
-  const [showOtpModal, setShowOtpModal] = useState(false);
-  const [registeredEmail, setRegisteredEmail] = useState(""); // BUG FIX: replaces missing `formData`
- const [isLoading, setIsLoading] = useState(false);
+  const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(false);
 
   const [serverError, setServerError] = useState("");
   const { register, handleSubmit, formState: { errors } } =
      useForm({ resolver: zodResolver(registerSchema), defaultValues: {username: "", email: "", password: "", confirmPassword: "" }});
 
-// 3. onSubmit stays the same — just sets these two states
 const onSubmit = async (formData) => {
   setServerError("");
   try {
@@ -41,8 +38,7 @@ const onSubmit = async (formData) => {
       password: formData.password,
     }, { withCredentials: true });
 
-    setRegisteredEmail(formData.email);
-    setShowOtpModal(true);
+    navigate("/login", { state: { message: "Account created. Please sign in." } });
   } catch (err) {
     setServerError(
       err.response?.data?.message ||
@@ -132,7 +128,7 @@ const onSubmit = async (formData) => {
           type="submit"
           disabled={isLoading}
         >
-          {isLoading ? "Sending OTP..." : "Register"}
+          {isLoading ? "Creating account..." : "Register"}
         </button>
       </form>
 
@@ -145,15 +141,6 @@ const onSubmit = async (formData) => {
           Sign in
         </Link>
       </p>
-
-      {showOtpModal && (
-  
-         <OtpVerification
-    email={registeredEmail}
-    type="register"
-    onClose={() => setShowOtpModal(false)}
-  />
-)}
 
     </AuthLayout>
   );

@@ -16,13 +16,7 @@ const initializeDatabaseConnection = async () => {
     console.log("Database connected successfully");
 
     const [columns] = await connection.query("SHOW COLUMNS FROM `users`");
-    const hasVerifiedColumn = columns.some((column) => column.Field === "is_verified");
     const idColumn = columns.find((column) => column.Field === "id");
-
-    if (!hasVerifiedColumn) {
-      await connection.query("ALTER TABLE `users` ADD COLUMN `is_verified` TINYINT(1) NOT NULL DEFAULT 0");
-      console.log("Added missing is_verified column to register table");
-    }
 
     if (!idColumn?.Extra?.includes("auto_increment")) {
       try {
@@ -39,11 +33,6 @@ const initializeDatabaseConnection = async () => {
 
 const start = async () => {
   try {
-    console.log("Email API configuration", {
-      configured: Boolean(process.env.RESEND_API_KEY),
-      provider: "resend",
-      fromConfigured: Boolean(process.env.RESEND_FROM || process.env.EMAIL_FROM),
-    });
     await initializeDatabaseConnection();
     await Promise.all([ensureChatSchema(), ensurePaymentSchema(), ensureInvoiceSchema(), ensureUserSchema()]);
 

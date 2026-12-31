@@ -14,7 +14,7 @@ test("Register should reject missing fields", async () => {
   assert.equal(response.status, 400);
   assert.equal(
     response.body.message,
-    "Please provide name, email, and password"
+    "Provide a name, valid email, and password with at least 8 characters, one uppercase letter, and one number."
   );
 });
 
@@ -54,6 +54,21 @@ test("GET /api/auth/admin should reject requests without a token", async () => {
 
   assert.equal(response.status, 401);
   assert.equal(response.body.message, "Not authenticated");
+});
+
+test("OTP routes are removed", async () => {
+  for (const path of ["verifyOtp", "sendOtp", "resendOtp", "verifyForgotOtp"]) {
+    const response = await request(app).post(`/api/auth/${path}`).send({});
+    assert.equal(response.status, 404);
+  }
+});
+
+test("Password reset rejects a missing token", async () => {
+  const response = await request(app)
+    .post("/api/auth/resetPassword")
+    .send({ password: "StrongPass1" });
+
+  assert.equal(response.status, 400);
 });
 
 

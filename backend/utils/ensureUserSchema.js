@@ -1,21 +1,28 @@
 import { db } from "../connect.js";
 
-// Keep the live users table compatible with registration and OTP verification.
 export const ensureUserSchema = async () => {
-  const [columns] = await db.promise().query("SHOW COLUMNS FROM users");
-  const existing = new Set(columns.map((column) => column.Field));
-  const required = [
-    ["is_verified", "TINYINT(1) NOT NULL DEFAULT 0"],
-    ["verification_token", "VARCHAR(255) DEFAULT NULL"],
-    ["verification_token_expires_at", "DATETIME DEFAULT NULL"],
-    ["verified_at", "DATETIME DEFAULT NULL"],
-    ["otp", "VARCHAR(6) DEFAULT NULL"],
-    ["otp_expires_at", "DATETIME DEFAULT NULL"],
-  ];
+  await db.promise().query(`
+    CREATE TABLE IF NOT EXISTS password_reset_requests (
+      id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      status ENUM('pending', 'link_issued') NOT NULL DEFAULT 'pending',
+      requested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_password_reset_requests_status (status, requested_at),
+      INDEX idx_password_reset_requests_user (user_id)
+    )
+  `);
 
-  for (const [name, definition] of required) {
-    if (!existing.has(name)) {
-      await db.promise().query(`ALTER TABLE users ADD COLUMN \`${name}\` ${definition}`);
-    }
-  }
+  await db.promise().query(`
+    CREATE TABLE IF NOT EXISTS password_reset_tokens (
+      id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      request_id BIGINT UNSIGNED NOT NULL,
+      token_hash CHAR(64) NOT NULL UNIQUE,
+      expires_at DATETIME NOT NULL,
+      used_at DATETIME DEFAULT NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_password_reset_tokens_user (user_id),
+      INDEX idx_password_reset_tokens_expiry (expires_at)
+    )
+  `);
 };

@@ -3,6 +3,7 @@ import React from "react"
 import { Routes, Route, Navigate } from "react-router-dom"
 import LoginForm from "./Pages/LoginForm"
 import Register from "./Pages/Register"
+import ResetPassword from "./Pages/ResetPassword"
 import Home from "./Pages/Home"
 import Profile from "./Pages/Profile.jsx"
 import CategoryProduct from "./Pages/CategoryProduct.jsx"
@@ -25,6 +26,7 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/register/:role" element={<Navigate to="/register" replace />} />
         <Route path="/login" element={<LoginForm />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/login/:role" element={<Navigate to="/login" replace />} />
         <Route path="/home" element={
           <ProtectedRoute>

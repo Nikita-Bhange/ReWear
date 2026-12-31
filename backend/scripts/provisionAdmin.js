@@ -43,8 +43,8 @@ try {
     const passwordHash = await bcrypt.hash(process.env.ADMIN_PASSWORD, 10);
     await connection.execute(
       `INSERT INTO users
-       (username, email, password, role, is_active, is_verified)
-       VALUES (?, ?, ?, 'admin', 1, 1)`,
+       (username, email, password, role, is_active)
+       VALUES (?, ?, ?, 'admin', 1)`,
       ["Administrator", email, passwordHash]
     );
     console.log(`Admin account seeded for ${email}.`);

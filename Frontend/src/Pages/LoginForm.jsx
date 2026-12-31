@@ -1,12 +1,11 @@
 import React, { useContext, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { UserContext } from "../Context/UserContext.js";
 import AuthLayout from "../Components/AuthLayout";
 import ForgotPassword from "../Components/ForgotPassword";
-import { OtpVerification } from "../Components/OtpVerification"
 
 const loginSchema = z.object({
   email: z.string().email("Enter a valid email address"),
@@ -15,6 +14,7 @@ const loginSchema = z.object({
 
 const LoginForm = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useContext(UserContext);
   const [serverError, setServerError] = useState("");
 
@@ -24,8 +24,6 @@ const LoginForm = () => {
 
   //forgotpassword
   const [showForgotPassword, setShowForgotPassword] = useState(false);
-  const [showOtpVerification, setShowOtpVerification] = useState(false);
-  const [forgotEmail, setForgotEmail] = useState("");
 
   const onSubmit = async (formData) => {
     setServerError("");
@@ -62,6 +60,11 @@ const LoginForm = () => {
 
     >
       <form className="mt-6 space-y-4" onSubmit={handleSubmit(onSubmit)}>
+        {location.state?.message ? (
+          <div className="rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+            {location.state.message}
+          </div>
+        ) : null}
         {serverError ? (
           <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
             {serverError}
@@ -127,20 +130,6 @@ const LoginForm = () => {
 showForgotPassword && (
     <ForgotPassword
         onClose={() => setShowForgotPassword(false)}
-        onOtpSent={(email)=>{
-            setForgotEmail(email);
-            setShowForgotPassword(false);
-            setShowOtpVerification(true);
-        }}
-    />
-)
-}
-{
-showOtpVerification && (
-    <OtpVerification
-        email={forgotEmail}
-        type="forgot"
-        onClose={() => setShowOtpVerification(false)}
     />
 )
 }

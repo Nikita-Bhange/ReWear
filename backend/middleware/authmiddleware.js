@@ -21,7 +21,7 @@ export const protect = async (req, res, next) => {
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const [users] = await db.promise().query(
-      "SELECT id, role, is_active, is_verified FROM users WHERE id = ? LIMIT 1",
+      "SELECT id, role, is_active FROM users WHERE id = ? LIMIT 1",
       [decoded.id]
     );
 
@@ -31,10 +31,6 @@ export const protect = async (req, res, next) => {
     if (users[0].is_active !== null && users[0].is_active !== undefined && Number(users[0].is_active) === 0) {
       return res.status(403).json({ message: "Account is blocked" });
     }
-    if (Number(users[0].is_verified) !== 1) {
-      return res.status(403).json({ message: "Email verification required" });
-    }
-
     req.user = {
       id: users[0].id,
       role: users[0].role,

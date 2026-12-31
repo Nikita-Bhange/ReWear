@@ -7,10 +7,6 @@ services:
     startCommand: npm start
     healthCheckPath: /
     envVars:
-      - key: RESEND_API_KEY
-        sync: false
-      - key: RESEND_FROM
-        sync: false
       - key: FRONTEND_URL
         sync: false
       - key: DB_HOST
