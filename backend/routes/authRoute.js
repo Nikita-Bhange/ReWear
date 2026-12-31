@@ -36,7 +36,8 @@ router.get("/email-status", (req, res) => {
 
 router.get("/smtp-verify", async (req, res) => {
   try {
-    await verifySmtp();
+    const requestedPort = Number(req.query.port);
+    await verifySmtp(requestedPort);
     return res.json({
       smtpVerified: true,
       stage: "AUTHENTICATION",
