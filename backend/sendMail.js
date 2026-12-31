@@ -1,7 +1,9 @@
 import nodemailer from "nodemailer";
 import dotenv from "dotenv";
+import dns from "node:dns";
 
 dotenv.config();
+dns.setDefaultResultOrder("ipv4first");
 
 const getSmtpSetting = (name, fallback) =>
   process.env[name]?.trim() || fallback;
@@ -20,6 +22,7 @@ const createTransporter = (host, port, secure) =>
     host,
     port,
     secure,
+    family: 4,
     connectionTimeout: 10000,
     greetingTimeout: 10000,
     socketTimeout: 20000,
